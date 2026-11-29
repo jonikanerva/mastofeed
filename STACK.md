@@ -91,7 +91,7 @@ STACK.md  VISION.md  DOCTRINE.md  CLAUDE.md
 - **Language:** Rust 1.100.1, edition 2024, pinned in `rust-toolchain.toml`
   with rustfmt and Clippy. `rust-version = "1.100"` in the workspace; the
   server crate repeats it (§15, Railpack).
-- **Dependency MSRVs:** SQLx 0.9.1 and jiff-sqlx 0.2.2 declare 1.94; the
+- **Dependency MSRVs:** SQLx 0.9.1 and jiff-sqlx 1.0.0 declare 1.94; the
   others are lower or undeclared and build with 1.100.1.
 - **Runtime:** a native Linux binary in the Railpack runtime image. A local
   macOS build does not validate the Linux artifact.
@@ -135,8 +135,8 @@ service or remove images or containers of other projects.
 | Concurrency | Tokio 1 (multi-thread, 2 workers) | Async I/O, the poller task, signals |
 | Errors | `Result`, enums, thiserror | Fixed-text error kinds per adapter |
 | Wire representation | serde, serde_json (`preserve_order`) | Mastodon JSON, the feed document |
-| Time | Jiff 0.2, jiff-sqlx 0.2 | `Timestamp` everywhere; cron times in UTC |
-| Schedule | croner 4 (`jiff` feature) | `CRON_SCHEDULE` |
+| Time | Jiff 1, jiff-sqlx 1 | `Timestamp` everywhere; cron times in UTC |
+| Schedule | croner 5 (`std` and `jiff` features) | `CRON_SCHEDULE` |
 | Persistence | PostgreSQL 18, SQLx 0.9 | Checked query macros, migrations, transactions |
 | Outbound HTTP | reqwest 0.13 (rustls, gzip) | The Mastodon timeline request |
 | Logging | tracing, tracing-subscriber | One line per event with a field allowlist |
@@ -588,8 +588,8 @@ approved the set on 2026-10-14 in the Rust port PR.
 | tower (dev) | 0.5.3 | `ServiceExt::oneshot` in router tests |
 | serde / serde_json | 1.0.229 / 1.0.154 | Wire types. `preserve_order` keeps Mastodon key order, so key collisions resolve like masto.js. |
 | thiserror | 2.0.21 | Error enums with fixed text |
-| jiff / jiff-sqlx | 0.2.46 / 0.2.2 | Time values and their SQLx encoding |
-| croner | 4.0.3 | Cron parsing with Jiff types; accepts the five-field `*/5 * * * *` and an optional seconds field |
+| jiff / jiff-sqlx | 1.0.3 / 1.0.0 | Time values and their SQLx encoding |
+| croner | 5.0.1 | Cron parsing with Jiff types; the `std` feature keeps the `std` build of 4.x; accepts the five-field `*/5 * * * *` and an optional seconds field |
 | sqlx | 0.9.1 | PostgreSQL, checked macros, migrations, `#[sqlx::test]`. TLS feature `tls-rustls-aws-lc-rs`, which adds webpki-roots (no build script) (§5). |
 | reqwest | 0.13.5 | Mastodon request; rustls, gzip |
 | futures-util | 0.3.34 | `catch_unwind` for the poller; already in the graph through Axum |
@@ -693,9 +693,9 @@ their media types, and the Helmet 8 security headers on every response.
 ## 12. Best practices source
 
 - [Axum 0.8](https://docs.rs/axum/0.8.9/), [tower-http 0.6](https://docs.rs/tower-http/0.6.11/), [Tokio shutdown](https://tokio.rs/tokio/topics/shutdown)
-- [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/0.2.2/), [PostgreSQL 18](https://www.postgresql.org/docs/18/)
+- [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/1.0.0/), [PostgreSQL 18](https://www.postgresql.org/docs/18/)
 - Neon: [compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle), [connection pooling](https://neon.com/docs/connect/connection-pooling), [migrate with pg_dump](https://neon.com/docs/import/migrate-from-postgres), [plans](https://neon.com/pricing), [version policy](https://neon.com/docs/postgresql/postgres-version-policy)
-- [Jiff](https://docs.rs/jiff/0.2.46/), [croner 4](https://docs.rs/croner/4.0.3/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
+- [Jiff](https://docs.rs/jiff/1.0.3/), [croner 5](https://docs.rs/croner/5.0.1/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
 - [JSON Feed 1](https://www.jsonfeed.org/version/1/), [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), [RFC 9110 §13.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2)
 - [Mastodon timelines API](https://docs.joinmastodon.org/methods/timelines/#home)
 - [Railpack Rust](https://railpack.com/languages/rust/), [Railpack config file](https://railpack.com/config/file/), Railway [healthchecks](https://docs.railway.com/deployments/healthchecks), [deployment teardown](https://docs.railway.com/deployments/deployment-teardown), [deployment actions](https://docs.railway.com/deployments/deployment-actions)
@@ -707,7 +707,7 @@ their media types, and the Helmet 8 security headers on every response.
 | Rule / scope | Reason and consequences | Compensating evidence | Lead / reviewer / approval | Expiry or reassessment |
 | --- | --- | --- | --- | --- |
 | Profile §15 "dependency-aware readiness": `/health` is liveness only | The start command runs `migrate` first, which needs the database; a deploy with a broken `DATABASE_URL` exits before it serves, so the healthcheck fails and the old deployment stays. A database check in `/health` would make a short database outage restart a healthy service. | `lifecycle::the_migrate_command_fails_without_a_database`; §15 healthcheck setting | Lead; independent reviewer of the port PR | When the service gets a second dependency that a deploy must check |
-| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0 and 0.43.0 add no such filter (0.43.0 is the Railway default of the deployment of 2026-10-23); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. | Committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values | Lead; independent reviewer of the port PR | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
+| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0, 0.43.0, and 0.44.0 add no such filter (0.44.0 is the Railway default of the deployment of 2026-11-29); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. | Committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values | Lead; independent reviewer of the port PR | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
 | Profile §14 format check for all files | Without Node there is no Prettier. Markdown, JSON, SQL, and HTML files have no formatting check. | Review | Owner decision 2026-10-14 (remove Node) | When a Rust-native formatter covers these files |
 
 ---
@@ -773,7 +773,7 @@ is the Neon project `mastofeed` (§5).
 
 | Item | Value |
 | --- | --- |
-| Builder | Railpack in the Railway default version, Rust provider. The version is not pinned (owner decision 2026-10-19). The builds of 2026-10-18 and 2026-10-19 used 0.41.0. The deployment of 2026-10-23 used 0.43.0 (§15 Infrastructure). |
+| Builder | Railpack in the Railway default version, Rust provider. The version is not pinned (owner decision 2026-10-19). The builds of 2026-10-18 and 2026-10-19 used 0.41.0. The deployment of 2026-10-23 used 0.43.0. The deployment of 2026-11-29 used 0.44.0 (§15 Infrastructure). |
 | Toolchain | Rust 1.100.1 from `rust-toolchain.toml` (plan: `idiomatic-version-file`) |
 | Build | `SQLX_OFFLINE=true cargo build --release --locked --package mastofeed-server`, then copy the binary to `bin/` |
 | Image content | `bin/mastofeed` and `public/` only |
@@ -898,8 +898,8 @@ also serves `/health`, so the settings are safe for a revert.
 | --- | --- | --- | --- |
 | PostgreSQL | Neon project `mastofeed` (`muddy-pine-49161976`), major version 18, 18.7 on 2026-11-15. Neon applies minor updates. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:18.7`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get muddy-pine-49161976` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
 | Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
-| Build platform | Railpack 0.43.0, the Railway default (deployment `38d6264b`, 2026-10-23, the merge of PR #15; deployment metadata: `railpackInfo.railpackVersion` 0.43.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
-| Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.10.14` (the Railpack 0.43.0 plan; on 2026-11-15 the build log of `38d6264b` was not available) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
+| Build platform | Railpack 0.44.0, the Railway default (deployment `d755a3de`, 2026-11-29, the merge of PR #30; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
+| Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.11.12` (the Railpack 0.44.0 plan) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
 | Rust toolchain | 1.100.1 (`rust-toolchain.toml`, through the Railpack plan) | 1.100.1 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
 | Deployment platform | Railway (managed service, no version) | None | Not applicable |
 
@@ -979,6 +979,8 @@ used `railpack-v0.41.0`, so the Railway default is 0.41.0.
 The deployment of 2026-10-23 (`38d6264b`, the merge of PR #15) used
 Railpack 0.43.0, the latest release. The dependency freshness check of
 2026-11-15 found that version and compared the plans.
+The deployment of 2026-11-29 (`d755a3de`, the merge of PR #30) used
+Railpack 0.44.0, the latest release. PR #30 compared the plans.
 Treat the Railpack version as a platform update:
 
 - The freshness check reads the version of the active deployment.
@@ -986,6 +988,9 @@ Treat the Railpack version as a platform update:
   `railpack info --show-plan .` of the old and the new version and record
   the difference in the PR. A plan difference other than the image tags
   is a material change for review.
+- Railpack 0.43.0 and 0.44.0 differ only in the builder and runtime image
+  tags (`mise-2026.10.14` and `mise-2026.11.12`) and the `RAILPACK_VERSION`
+  value.
 - Railpack 0.41.0 and 0.43.0 differ in the builder and runtime image tags
   (`mise-2026.10.8` and `mise-2026.10.14`), the `RAILPACK_VERSION` value,
   and the text of the warning about the `railpack.json` format.
