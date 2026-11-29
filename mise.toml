@@ -16,7 +16,7 @@ minimum_release_age = "24h"
 # PostgreSQL 18). The digest pins the multi-platform image index; the tag is
 # for people. scripts/db.sh runs every local server from this image in an
 # Apple container; the Mac has no PostgreSQL install.
-MASTOFEED_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc"
+MASTOFEED_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
 
 [tools]
 # SQLx CLI: migrations of the test database and the query metadata check.
@@ -25,9 +25,9 @@ MASTOFEED_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:2ea8630df176ad090ec
 # different option set makes each project reinstall it on every run, and the
 # binary is missing while the other project installs it. Keep the options
 # equal to that pin.
-"cargo:sqlx-cli" = { version = "0.9.0", default-features = false, features = "postgres,rustls", locked = true }
+"cargo:sqlx-cli" = { version = "0.9.1", default-features = false, features = "postgres,rustls", locked = true }
 # Release binary; mise checks the SHA-256 of the aqua registry.
-cargo-deny = "0.20.2"
+cargo-deny = "0.22.2"
 # Release binary; mise checks the SHA-256 of the aqua registry.
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
 # Release binary; mise checks the GitHub asset digest and the GitHub artifact
