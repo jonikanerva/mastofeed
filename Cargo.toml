@@ -33,7 +33,7 @@ serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundt
 # `sqlx-toml` reads crates/server/sqlx.toml, which maps TIMESTAMPTZ to Jiff.
 # `tls-rustls-aws-lc-rs` uses the rustls crypto provider of reqwest, so the
 # binary has one provider (STACK.md §5).
-sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json", "sqlx-toml", "tls-rustls-aws-lc-rs"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json", "sqlx-toml", "tls-rustls-aws-lc-rs"] }
 thiserror = "=2.0.21"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "signal"] }
 # `ServiceExt::oneshot` in the router tests only.

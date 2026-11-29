@@ -88,11 +88,11 @@ STACK.md  VISION.md  DOCTRINE.md  CLAUDE.md
 
 ## 1. Language & Runtime
 
-- **Language:** Rust 1.100.0, edition 2024, pinned in `rust-toolchain.toml`
+- **Language:** Rust 1.100.1, edition 2024, pinned in `rust-toolchain.toml`
   with rustfmt and Clippy. `rust-version = "1.100"` in the workspace; the
   server crate repeats it (§15, Railpack).
-- **Dependency MSRVs:** SQLx 0.9.0 and jiff-sqlx 0.2.2 declare 1.94; the
-  others are lower or undeclared and build with 1.100.0.
+- **Dependency MSRVs:** SQLx 0.9.1 and jiff-sqlx 0.2.2 declare 1.94; the
+  others are lower or undeclared and build with 1.100.1.
 - **Runtime:** a native Linux binary in the Railpack runtime image. A local
   macOS build does not validate the Linux artifact.
 - **Package manager:** Cargo with workspace dependency inheritance, committed
@@ -112,8 +112,8 @@ mise trust && mise run setup
 ```
 
 `rust-toolchain.toml` owns the Rust version. `mise.toml` owns the other
-tools: sqlx-cli 0.9.0 (built from source with the `postgres` feature),
-cargo-deny 0.20.2, cargo-nextest 0.9.152, cargo-shear 1.14.1, and Gitleaks
+tools: sqlx-cli 0.9.1 (built from source with the `postgres` feature),
+cargo-deny 0.22.2, cargo-nextest 0.9.152, cargo-shear 1.14.1, and Gitleaks
 8.30.1. It also owns the PostgreSQL image of the local servers
 (`MASTOFEED_PG_IMAGE`, §3).
 
@@ -590,7 +590,7 @@ approved the set on 2026-10-14 in the Rust port PR.
 | thiserror | 2.0.21 | Error enums with fixed text |
 | jiff / jiff-sqlx | 0.2.46 / 0.2.2 | Time values and their SQLx encoding |
 | croner | 4.0.3 | Cron parsing with Jiff types; accepts the five-field `*/5 * * * *` and an optional seconds field |
-| sqlx | 0.9.0 | PostgreSQL, checked macros, migrations, `#[sqlx::test]`. TLS feature `tls-rustls-aws-lc-rs`, which adds webpki-roots (no build script) (§5). |
+| sqlx | 0.9.1 | PostgreSQL, checked macros, migrations, `#[sqlx::test]`. TLS feature `tls-rustls-aws-lc-rs`, which adds webpki-roots (no build script) (§5). |
 | reqwest | 0.13.5 | Mastodon request; rustls, gzip |
 | futures-util | 0.3.34 | `catch_unwind` for the poller; already in the graph through Axum |
 | tracing / tracing-subscriber | 0.1.44 / 0.3.23 | Structured logs; the formatter is first-party (§8) |
@@ -693,7 +693,7 @@ their media types, and the Helmet 8 security headers on every response.
 ## 12. Best practices source
 
 - [Axum 0.8](https://docs.rs/axum/0.8.9/), [tower-http 0.6](https://docs.rs/tower-http/0.6.11/), [Tokio shutdown](https://tokio.rs/tokio/topics/shutdown)
-- [SQLx 0.9](https://docs.rs/sqlx/0.9.0/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/0.2.2/), [PostgreSQL 18](https://www.postgresql.org/docs/18/)
+- [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/0.2.2/), [PostgreSQL 18](https://www.postgresql.org/docs/18/)
 - Neon: [compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle), [connection pooling](https://neon.com/docs/connect/connection-pooling), [migrate with pg_dump](https://neon.com/docs/import/migrate-from-postgres), [plans](https://neon.com/pricing), [version policy](https://neon.com/docs/postgresql/postgres-version-policy)
 - [Jiff](https://docs.rs/jiff/0.2.46/), [croner 4](https://docs.rs/croner/4.0.3/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
 - [JSON Feed 1](https://www.jsonfeed.org/version/1/), [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), [RFC 9110 §13.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2)
@@ -739,7 +739,7 @@ evidence blocks merge. There is no CI.
 | Dead dependencies | cargo-shear 1.14.1 | No finding |
 | Query metadata | `cargo sqlx prepare --workspace --check` | `.sqlx` matches the queries and the migrated schema of a test server |
 | Secrets | Gitleaks 8.30.1, `.gitleaks.toml` (adds a Mastodon token rule) | No finding |
-| Rust dependencies | cargo-deny 0.20.2, `deny.toml` | Advisories (including unmaintained and unsound), licences, bans, and sources pass |
+| Rust dependencies | cargo-deny 0.22.2, `deny.toml` | Advisories (including unmaintained and unsound), licences, bans, and sources pass |
 | Behaviour | nextest 0.9.152, doc tests | All tests pass |
 
 ### Golden files
@@ -774,7 +774,7 @@ is the Neon project `mastofeed` (§5).
 | Item | Value |
 | --- | --- |
 | Builder | Railpack in the Railway default version, Rust provider. The version is not pinned (owner decision 2026-10-19). The builds of 2026-10-18 and 2026-10-19 used 0.41.0. The deployment of 2026-10-23 used 0.43.0 (§15 Infrastructure). |
-| Toolchain | Rust 1.100.0 from `rust-toolchain.toml` (plan: `idiomatic-version-file`) |
+| Toolchain | Rust 1.100.1 from `rust-toolchain.toml` (plan: `idiomatic-version-file`) |
 | Build | `SQLX_OFFLINE=true cargo build --release --locked --package mastofeed-server`, then copy the binary to `bin/` |
 | Image content | `bin/mastofeed` and `public/` only |
 | Start | `./bin/mastofeed migrate && exec ./bin/mastofeed serve`. Railpack 0.40.1 and 0.41.0 set the entrypoint `/bin/bash -c` (`buildkit/convert.go`), so `&&` and `exec` work; after `exec`, the service is PID 1 and receives SIGTERM. |
@@ -839,7 +839,7 @@ also serves `/health`, so the settings are safe for a revert.
 1. Before merge: record the SHA of the active deployment as the known-good
    version. Save the public `/feed.json` for the comparison in step 4.
 2. Merge. Watch the build log: the Railpack version of the last plan
-   evidence (§15 Infrastructure), Rust 1.100.0, the offline build, and a
+   evidence (§15 Infrastructure), Rust 1.100.1, the offline build, and a
    passing healthcheck. If the Railpack version is new, compare the plans
    of the old and the new version.
 3. Confirm that the active deployment shows the merged commit and that
@@ -897,10 +897,10 @@ also serves `/health`, so the settings are safe for a revert.
 | Component | Production | Test and local | How to read the version |
 | --- | --- | --- | --- |
 | PostgreSQL | Neon project `mastofeed` (`muddy-pine-49161976`), major version 18, 18.7 on 2026-11-15. Neon applies minor updates. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:18.7`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get muddy-pine-49161976` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
-| Local container tool | None | Apple `container` 1.0.0 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
+| Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
 | Build platform | Railpack 0.43.0, the Railway default (deployment `38d6264b`, 2026-10-23, the merge of PR #15; deployment metadata: `railpackInfo.railpackVersion` 0.43.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
 | Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.10.14` (the Railpack 0.43.0 plan; on 2026-11-15 the build log of `38d6264b` was not available) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
-| Rust toolchain | 1.100.0 (`rust-toolchain.toml`, through the Railpack plan) | 1.100.0 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
+| Rust toolchain | 1.100.1 (`rust-toolchain.toml`, through the Railpack plan) | 1.100.1 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
 | Deployment platform | Railway (managed service, no version) | None | Not applicable |
 
 Keep PostgreSQL on the same major version in test and production. The
