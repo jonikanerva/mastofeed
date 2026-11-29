@@ -323,7 +323,8 @@ equal.
   `integration` test binary, which use a fake HTTP server on `127.0.0.1`),
   and the doc tests. It needs no network, no container, and no database.
   `scripts/db-lock-test.sh` needs `ps`, and the Claude Code sandbox blocks
-  `ps`, so the two script tests fail inside the sandbox.
+  `ps`, so
+  `scripts/db-lock-test.sh` fails inside the sandbox.
   `.claude/settings.json` lists `light` in `sandbox.excludedCommands`, so
   Claude Code runs a plain `mise run light` outside its sandbox. It does not replace `$VERIFY_CMD`.
 - **Tests that CI does not run:** the repository has no CI pipeline, so
