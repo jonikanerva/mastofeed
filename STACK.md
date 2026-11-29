@@ -492,7 +492,7 @@ These are measurements, not gates. Do not raise a budget to fit a result.
 
 - **Storage:** Neon PostgreSQL 19 (project `mastofeed-19`, id
   `old-dust-79605310`, region `aws-eu-central-1`, database `neondb`, Free
-  plan), one table `mastodon_statuses` (primary
+  plan, compute size fixed at 0.25 CU), one table `mastodon_statuses` (primary
   key `id` text; index on `created_at`). The schema is the schema of the two
   Drizzle migrations of the TypeScript service.
 - **`raw` column:** the unwrapped status object with masto.js camelCase keys
@@ -926,9 +926,9 @@ Procedure:
 2. Change the tag and the digest of `MASTOFEED_PG_IMAGE` in `mise.toml` and
    the versions in this file in one PR. Run `mise run verify` on the new
    version.
-3. Create a Neon project with the new major version in region
-   `aws-eu-central-1`. The owner decides the upgrade; on 2026-11-29 the
-   owner let the lead create the project:
+3. The owner creates a Neon project with the new major version in region
+   `aws-eu-central-1`, or lets the lead create it for that upgrade. On
+   2026-11-29 the owner let the lead create the project:
    `neon projects create --org-id <org> --name <name> --region-id
    aws-eu-central-1 --pg-version <major> --output json < /dev/null`.
    Without `--org-id`, the command waits for an organisation choice.
@@ -945,10 +945,12 @@ Procedure:
    image has no CA store, so `sslrootcert=system` fails; the container
    reads the CA file of macOS. Run each command below in a container that
    inherits the variables and writes the dump to the git-ignored `.tmp/`:
-   `container run --rm --env SOURCE_URL --env TARGET_URL --volume
-   /private/etc/ssl:/hostssl --volume "$PWD/.tmp:/dump" --workdir /dump
-   "$MASTOFEED_PG_IMAGE" sh -c '...'`. The move of 2026-11-29 used this
-   form.
+   `mise exec -- sh -c 'container run --rm --env SOURCE_URL --env
+   TARGET_URL --volume /private/etc/ssl:/hostssl:ro --volume
+   "$PWD/.tmp:/dump" --workdir /dump "$MASTOFEED_PG_IMAGE" sh -c ...'`.
+   The move of 2026-11-29 used this form. Before the image change of
+   step 2, write the local dev data with `mise run db:dump`: the tasks
+   cannot start the dev volume of the old major version.
    - `pg_dump -Fc -O -x --lock-wait-timeout=20s -d "$SOURCE_URL" -f
      mastofeed.dump`. Dump all schemas: the `drizzle` schema is part of the
      TypeScript revert path (docs/adr/0002).
