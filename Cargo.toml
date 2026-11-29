@@ -17,11 +17,11 @@ license = "LicenseRef-Proprietary"
 mastofeed-domain = { path = "crates/domain", version = "=0.1.0" }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "matched-path", "tokio"] }
 # The cron schedule of the poller (CRON_SCHEDULE), with Jiff time values.
-croner = { version = "=4.0.3", default-features = false, features = ["jiff"] }
+croner = { version = "=5.0.1", default-features = false, features = ["std", "jiff"] }
 # `catch_unwind` for the poller task. Axum and Tower already depend on it.
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
-jiff = { version = "=0.2.46", default-features = false, features = ["std"] }
-jiff-sqlx = { version = "=0.2.2", default-features = false, features = ["postgres"] }
+jiff = { version = "=1.0.3", default-features = false, features = ["std"] }
+jiff-sqlx = { version = "=1.0.0", default-features = false, features = ["postgres"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "gzip", "query"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 # `preserve_order` keeps the key order of a Mastodon object, so a key

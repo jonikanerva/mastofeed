@@ -357,7 +357,7 @@ fn entry_id(entry: &Value) -> Option<StatusId> {
 /// schedule has no future time.
 #[must_use]
 pub fn delay_until_next(schedule: &Cron, now: Timestamp) -> Option<Duration> {
-    let now = now.to_zoned(TimeZone::UTC);
+    let now = now.to_zoned_datetime(TimeZone::UTC);
     let next = schedule.find_next_occurrence(&now, false).ok()?;
     let delay = now.timestamp().duration_until(next.timestamp());
     Duration::try_from(delay).ok()
