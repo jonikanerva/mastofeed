@@ -26,12 +26,9 @@ personal use: subscribe to your own home timeline in a feed reader.
 
 ## Setup (local)
 
-1. Start the container system service (once after each login), then
-   install the tools and the dependencies. `setup` also checks the container
-   tool and fetches the PostgreSQL image.
-   ```bash
-   container system start
-   ```
+1. Install the tools and the dependencies. `setup` also checks the
+   container tool, starts its service when it is stopped, and fetches the
+   PostgreSQL image.
    ```bash
    mise trust && mise run setup
    ```
@@ -79,6 +76,7 @@ variable but not its value.
 | Command | What it does |
 | --- | --- |
 | `mise run verify` | All checks: format, lint, query metadata, secrets, dependencies, build, tests |
+| `mise run light` | The fast check: format, lint, script tests, and the tests without a database |
 | `mise run test` | Unit and integration tests against a new PostgreSQL container for this run |
 | `mise run build` | Release build |
 | `mise run dev` | Migrate and run the service with `.env.local`, readable logs, and the dev PostgreSQL |

@@ -6,7 +6,10 @@
 > browser application: the landing page is one static HTML file.
 
 This file adapts the agent-setup profile `stacks/STACK-RUST.md` (selection of
-15 October 2026) to this repository. It is used with `DOCTRINE.md` (P1–P9)
+15 October 2026) to this repository. The risk classes (§0) and the fast
+check, the tests outside CI, and the local services (§3) come from the
+profile at agent-setup commit `1636ea2` (29 November 2026), the version of
+`DOCTRINE.md` and `CLAUDE.md`. This file is used with `DOCTRINE.md` (P1–P9)
 and `CLAUDE.md`. MUST, MUST NOT, SHOULD, and MAY have the meanings in the
 doctrine. A rule of the profile that this file does not adopt is listed in
 §0 "Not applicable" with its reason, or in §13 as an exception.
@@ -26,9 +29,42 @@ doctrine. A rule of the profile that this file does not adopt is listed in
   other backup (§5). Feed readers key their read state by
   item id, so a change of item ids or links is visible to the owner and hard
   to undo.
-- **Change risk:** assess each change against that rationale. Changes to the
-  feed output, the stored `raw` format, the change guard, migrations, the
-  token handling, or the release configuration are material.
+- **Change risk:** `DOCTRINE.md` (introduction) decides the risk class of
+  each changed surface. High-class surfaces of this project:
+  - stored data: `migrations/`, the queries, the upsert, and the change
+    guard in `crates/server/src/store.rs`, the stored `raw` format
+    (`crates/server/src/mastodon/keys.rs`, `crates/domain/src/status.rs`,
+    docs/adr/0001), the query metadata in `.sqlx/`,
+    `crates/server/sqlx.toml`, and the sync and the paging in
+    `crates/server/src/poller.rs`: the database is the only copy of older
+    statuses;
+  - secrets and access control: the Mastodon access token and
+    `DATABASE_URL` in `crates/server/src/config.rs`, the token in the
+    requests of `crates/server/src/mastodon.rs`, and the redaction of both
+    in logs and errors (`crates/server/src/observability.rs`), and a new
+    dependency or a dependency with a build script or a proc macro
+    (`Cargo.toml`, `Cargo.lock`; §13). The service has no accounts and no
+    sessions;
+  - private data: the stored statuses, in a response other than
+    `/feed.json`, a log line, or an error;
+  - the item `id` and `url` values of the feed
+    (`crates/domain/src/feed.rs`): feed readers key their read state by
+    them, so a revert does not undo a change;
+  - spending: a change that makes the Neon compute active for more time
+    (the poll schedule, a database query for each feed request; §5), a new
+    paid service, or a new provider;
+  - the release path: `railpack.json`, `rust-toolchain.toml`, the Railway
+    and Neon settings (§15), and the `migrate` and `serve` commands
+    (`crates/server/src/main.rs`, `crates/server/src/lifecycle.rs`);
+  - the check gates: the check tasks of `mise.toml`, `scripts/`,
+    `clippy.toml`, `deny.toml`, `.gitleaks.toml`, `.claude/settings.json`,
+    and `DOCTRINE.md`, `CLAUDE.md`, and this file.
+
+  Every other surface has the light class, for example the other values of
+  the feed output, the HTML of an item, the landing page in `public/`, the
+  HTTP headers except the status code and a redirect of `/feed.json`, a test of a light-class surface, and a document that is not
+  a contract. The parity tests of `/feed.json` stay required for them
+  (§14). A class does not waive a required check.
 - **Shape:** one Rust service in a two-crate workspace. No SPA, no API client.
 - **Critical execution paths:** (1) poll: timeline request, key conversion,
   normalization, upsert; (2) feed: query, render, conditional response.
@@ -61,7 +97,7 @@ crates/
 migrations/           # SQLx migrations
 .sqlx/                # committed SQLx query metadata
 public/               # static landing page and favicon
-scripts/              # db.sh + db-project.sh (local PostgreSQL containers), db-lock-test.sh, parity.sh (owner-run live check),
+scripts/              # db.sh + db-project.sh (local PostgreSQL containers), db-lock-test.sh, db-service-test.sh, parity.sh (owner-run live check),
                       # pg-upgrade-rehearsal.sh (pg_upgrade rehearsal)
 docs/adr/             # decisions
 .claude/              # Claude Code agents and skills (copy of agent-setup, PR #8)
@@ -120,8 +156,9 @@ cargo-deny 0.22.2, cargo-nextest 0.9.152, cargo-shear 1.14.1, and Gitleaks
 The Mac has no PostgreSQL install. The local servers run in Apple
 containers: install the
 [container tool](https://github.com/apple/container/releases) 1.0.0 or
-later (Apple silicon, macOS 26) and run `container system start` once
-after each login. `mise run setup` checks the tool and fetches the image.
+later (Apple silicon, macOS 26). `mise run setup` and the database tasks
+start the service of the tool when it is stopped (§3). `mise run setup`
+checks the tool and fetches the image.
 The tool is shared by all projects of the Mac: do not stop the system
 service or remove images or containers of other projects.
 
@@ -266,12 +303,54 @@ equal.
 - **build:** `cargo build --release --locked --package mastofeed-server` with
   `SQLX_OFFLINE=true`.
 - **test:** runs `scripts/db-lock-test.sh` (the lock test of
-  `scripts/db.sh`; a temporary directory only, no container). Then it starts
+  `scripts/db.sh`; a temporary directory only, no container) and
+  `scripts/db-service-test.sh` (the service start test of `scripts/db.sh`
+  with a stub `container` program; no container). Then it starts
   a new test server and runs `cargo nextest run --workspace --locked` and
   `cargo test --doc --workspace --locked`.
 - **verify:** format-check, lint, `sqlx:check`, `scan:secrets`, `scan:deps`,
   build, and test, in this order, on one test server. It stops at the first
   failed step.
+- **Vulnerability check:** `mise run scan:deps` (`cargo deny --locked check`
+  reads the RustSec advisories for `Cargo.lock`); `verify` runs it. Gap: no
+  advisory check covers the mise tools, the Rust toolchain, the PostgreSQL
+  image, or Railpack.
+- **Fast check:** `mise run light`, for development (`DOCTRINE.md` P6). It
+  runs format-check, lint, `scripts:check` (the Bash syntax check of
+  `scripts/*.sh`, `scripts/db-lock-test.sh`, and
+  `scripts/db-service-test.sh`), the nextest tests that need no database
+  (the unit tests of the two crates and the `mastodon` tests of the
+  `integration` test binary, which use a fake HTTP server on `127.0.0.1`),
+  and the doc tests. It needs no network, no container, and no database.
+  `scripts/db-lock-test.sh` needs `ps`, and the Claude Code sandbox blocks
+  `ps`; `.claude/settings.json` has no entry for `light`. The two script
+  tests fail inside the Claude Code sandbox, so run `mise run light` outside
+  the sandbox. It does not replace `$VERIFY_CMD`.
+- **Tests that CI does not run:** the repository has no CI pipeline, so
+  every check is local. `mise run light` leaves out `sqlx:check`, every
+  test of `crates/server/tests/integration/` except `mastodon.rs` (the
+  database tests, which include the parity tests of `/feed.json`, and three
+  tests of `lifecycle.rs` that need no database),
+  `scan:secrets`, `scan:deps`, and the release build. Before review, the
+  implementer runs the ones that the change touches: `mise run sqlx:check`
+  for a query or a migration, and `mise run test` for the server, the feed
+  output, the database, or `scripts/`. `mise run verify` runs every check
+  except the Bash syntax check of `scripts/*.sh`; only `mise run light`
+  runs that one. `DOCTRINE.md` P9 states who runs the full
+  `mise run verify`.
+- **Local services:** PostgreSQL in Apple `container` is the only local
+  service. `setup`, `dev`, `migrate`, `test`, `sqlx:check`, `sqlx:prepare`,
+  `verify`, `parity`, `pg:rehearse`, and the `db:` tasks first read
+  `container system status`. When the service is stopped, `scripts/db.sh`
+  starts it with `container system start --enable-kernel-install` and no
+  question to the user; the service stays running after the task. Each
+  task then starts its own server and waits until PostgreSQL answers
+  ("Local PostgreSQL servers" below). Each worktree has its own dev server,
+  and each test run its own test server. A task removes only the servers
+  of this repository whose run ended. An agent sandbox blocks the service;
+  the task then fails with "an agent sandbox blocks the Apple container
+  service" and starts nothing. Run the task outside the sandbox
+  ("Sandboxes" below).
 - **Other tasks:** `sqlx:prepare` (regenerate `.sqlx` after a query or
   migration change), `dev` (migrate and run with `.env.local`, text logs,
   and the dev server; it stops the dev server at exit), `migrate` (migrate
@@ -284,8 +363,8 @@ equal.
 - Agents use these tasks for every local database. Do not start, stop, or
   remove PostgreSQL containers or volumes with other commands.
 
-**Dependency freshness check** (`DOCTRINE.md` P7). Run it on the current
-`main` before each delivery task. Every step is read-only. The steps need
+**Dependency freshness check** (`DOCTRINE.md` P7). `DOCTRINE.md` P7 states
+when it is due. Run it on the current `main`. Every step is read-only. The steps need
 network access to crates.io, GitHub, the mise registries, and Railway. An
 unavailable step is a recorded gap, not a pass.
 
@@ -321,7 +400,7 @@ unavailable step is a recorded gap, not a pass.
    Infrastructure).
 
 Record the result, the deps PR links, and each retained pin with its reason
-and reassessment condition in the task PR.
+and reassessment condition in the PR of the run.
 
 **Local PostgreSQL servers.** `scripts/db.sh` runs every local server in an
 Apple container of `MASTOFEED_PG_IMAGE` (`mise.toml`), the official
@@ -329,8 +408,9 @@ Apple container of `MASTOFEED_PG_IMAGE` (`mise.toml`), the official
 The tasks start and remove the servers themselves, so a developer or an
 agent runs only `dev`, `migrate`, `test`, `sqlx:*`, `verify`, or `parity`.
 
-`scripts/db.sh` and `scripts/db-lock-test.sh` are the same files in caltodo,
-mastofeed, and spot-price; keep them byte-identical (docs/adr/0005). A lock
+`scripts/db.sh`, `scripts/db-lock-test.sh`, and
+`scripts/db-service-test.sh` are the same files in caltodo, mastofeed, and
+spot-price; keep them byte-identical (docs/adr/0005). A lock
 or a test server slot is a directory with an owner file. A process removes a
 stale one only under a kernel lock (`flock`) on its `.guard` file, after a
 second check. `scripts/db-project.sh` holds the
@@ -446,8 +526,8 @@ build. sqlx-cli runs with `--no-dotenv`.
 
 **Sandboxes.** The container tool talks to its system service over XPC. A
 host sandbox that blocks XPC, such as the default Seatbelt sandbox of Claude
-Code, makes every database task fail with `XPC connection error` or
-`Operation not permitted`. `.claude/settings.json` lists the database tasks
+Code, makes every database task fail with "an agent sandbox blocks the
+Apple container service"; the task starts nothing. `.claude/settings.json` lists the database tasks
 in `sandbox.excludedCommands`, so Claude Code runs them outside its sandbox.
 The entries match only a plain call such as `mise run verify`; a call with
 `cd`, a pipe, or a redirect stays in the sandbox. A failure in a sandbox is a
@@ -714,21 +794,23 @@ their media types, and the Helmet 8 security headers on every response.
 
 ## 14. Applicability and evidence
 
-Run the required tests and the full `mise run verify` locally on the version
-to be merged against the current base. Missing or failed mandatory local
-evidence blocks merge. There is no CI.
+`DOCTRINE.md` P6 and P9 state the checks of each role: the fast check and
+the tests of the changed parts during development (§3), and the full
+`mise run verify` once for each version to be merged, integrated with the
+current `main`, by the party that P9 names. Missing or failed mandatory
+local evidence blocks merge. There is no CI.
 
 | Doctrine / applicability | Required evidence | Environment / gap |
 | --- | --- | --- |
-| P1, P6: each task | Criteria, failures, assumptions, check mapping in the PR | Lead records; independent review for material changes |
+| P1, P6: each task | Criteria, failures, assumptions, check mapping in the PR | Lead records; independent review as P9 requires |
 | P2–P4: types and dependencies | Clippy, cargo-deny, cargo-shear; dependency reasons (§6); crate boundary | Purity inside the domain crate is review-only |
 | P3, P5: feed contract | `parity.rs` against the golden files; `feed.rs` unit tests; `paging.rs` for a gap of more than 40 statuses (the intentional difference of §2.1) | Golden files come from one synthetic timeline with one newer status |
 | P5: data meaning | Normalization and key conversion tests; stored `raw` and columns equal to the TypeScript rows (jsonb equality) | JavaScript writes `60.0` as `60`; jsonb treats both as equal |
 | P5–P7: storage | `sqlx:check`; migration tests (empty, Drizzle schema, repeat); change guard tests (`xmin`); atomic failure test; TLS tests of the `migrate` command (`prefer`, `require`, `disable`) | A test server of the run: PostgreSQL 19.0 in an Apple container, with TLS and a password (§3); production runs Neon PostgreSQL 19 with `sslmode=verify-full` (§5) |
 | P3, P7: security | Gitleaks (history, staged, unstaged tracked files); redaction tests; no-redirect test | `.env.local` and untracked files are not scanned |
-| P7: dependency freshness | The §3 freshness check result, deps PR links, and retained pins with reasons, in each task PR | mise applies the minimum release age to tools with release dates, including Rust. Crates, PostgreSQL, and Railpack need a manual date check (§15 Dependencies) |
+| P7: dependency freshness | The §3 freshness check result, deps PR links, and retained pins with reasons, in the PR of each run that P7 requires | mise applies the minimum release age to tools with release dates, including Rust. Crates, PostgreSQL, and Railpack need a manual date check (§15 Dependencies) |
 | P7: release | Before merge: Railpack plan, target build, healthcheck setting. After release: §15 checks | A local macOS build is not the Linux artifact |
-| P8–P9: material change | Independent review with the reviewer's own `mise run verify` | Separate reviewer context |
+| P9: material change | Independent review; for a change with a high-class part, the reviewer runs the one full `mise run verify` | Separate reviewer context |
 
 ### Check configuration
 
