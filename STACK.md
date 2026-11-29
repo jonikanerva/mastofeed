@@ -313,7 +313,7 @@ unavailable step is a recorded gap, not a pass.
    without the age rule.
 5. Compare each infrastructure version in §15 Infrastructure with its latest
    stable release: the PostgreSQL major version of the Neon project
-   `mastofeed-19` (`neon projects get old-dust-79605310`, field
+   `mastofeed` (`neon projects get old-dust-79605310`, field
    `pg_version`) with the latest PostgreSQL major version, and the
    Railpack version of the active `mastofeed` deployment with the latest
    release of `railwayapp/railpack`. Neon applies the minor updates, so
@@ -490,7 +490,7 @@ These are measurements, not gates. Do not raise a budget to fit a result.
 
 ## 5. Persistence shape
 
-- **Storage:** Neon PostgreSQL 19 (project `mastofeed-19`, id
+- **Storage:** Neon PostgreSQL 19 (project `mastofeed`, id
   `old-dust-79605310`, region `aws-eu-central-1`, database `neondb`, Free
   plan, compute size fixed at 0.25 CU), one table `mastodon_statuses` (primary
   key `id` text; index on `created_at`). The schema is the schema of the two
@@ -767,7 +767,7 @@ the first on containers.
 The release is one always-on Railway service (`mastofeed` in project
 `calmdonut`, region `europe-west4`, 1 replica) built by Railpack from
 `railpack.json`. Each merge to `main` deploys automatically. The database
-is the Neon project `mastofeed-19` (§5).
+is the Neon project `mastofeed` (§5).
 
 ### Build and start (in the repository)
 
@@ -896,7 +896,7 @@ also serves `/health`, so the settings are safe for a revert.
 
 | Component | Production | Test and local | How to read the version |
 | --- | --- | --- | --- |
-| PostgreSQL | Neon project `mastofeed-19` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The owner had the previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) removed on 2026-11-29, after the switch; no rollback database exists. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
+| PostgreSQL | Neon project `mastofeed` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The owner had the previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) removed on 2026-11-29, after the switch, and the new project took over its name (first created as `mastofeed-19`); no rollback database exists. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
 | Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
 | Build platform | Railpack 0.44.0, the Railway default (deployment `d755a3de`, 2026-11-29, the merge of PR #30; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
 | Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.11.12` (the Railpack 0.44.0 plan) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
