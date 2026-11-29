@@ -138,6 +138,29 @@ run = [
   "scripts/db.sh with-test-db -- sh -c 'cargo nextest run --workspace --locked --no-tests=fail && cargo test --doc --workspace --locked'",
 ]
 
+# The fast check for development (STACK.md §3). No step needs the network, a
+# container, or a database. The `integration` test binary of the server
+# needs the database of `mise run test`. Its `mastodon` tests need none (a
+# fake HTTP server on 127.0.0.1), so they run here.
+[tasks.light]
+description = "The fast check for development: the static checks and the tests that need no network, container, or database; it does not replace verify"
+env = { SQLX_OFFLINE = "true" }
+run = [
+  { task = "format-check" },
+  { task = "lint" },
+  { task = "scripts:check" },
+  "cargo nextest run --workspace --locked --no-tests=fail -E 'not binary(integration) | (binary(integration) & test(/^mastodon::/))'",
+  "cargo test --doc --workspace --locked",
+]
+
+[tasks."scripts:check"]
+description = "The syntax check of scripts/, and the lock test and the service start test of scripts/db.sh; no container"
+run = [
+  'for script in scripts/*.sh; do bash -n "$script" || exit 1; done',
+  "scripts/db-lock-test.sh",
+  "scripts/db-service-test.sh",
+]
+
 [tasks.verify]
 description = "The full verification (VERIFY_CMD); stops at the first failed step"
 # One test server for all steps: --share lets the nested sqlx:check and test
