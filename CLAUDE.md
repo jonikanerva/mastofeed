@@ -111,8 +111,8 @@ and must be merged with existing settings, never installed over them.
 
 - `STACK.md` §3 lists the commands. `mise run verify` is `$VERIFY_CMD`.
   `mise run light` is the fast check; it needs no network, container, or
-  database. Run it outside the sandbox: its script tests fail inside the
-  sandbox.
+  database. `.claude/settings.json` runs it outside the sandbox, because
+  its script tests fail inside the sandbox.
   The database tasks run PostgreSQL in Apple containers: each test run gets
   its own server, and each worktree has its own dev server. The tasks start
   a stopped `container` service themselves. They start and stop their
