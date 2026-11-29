@@ -25,7 +25,8 @@ stores the recent timeline again.
    service stays on Railway.
    Update of 2026-11-29: the database moved to the Neon project
    `mastofeed-19` (PostgreSQL 19, PR #32). On the owner's request, the
-   lead removed the project `mastofeed` on the same day.
+   lead removed the old project `mastofeed` on the same day and renamed
+   `mastofeed-19` (`old-dust-79605310`) to `mastofeed`.
 2. The service connects to the direct Neon endpoint with
    `sslmode=verify-full`. It does not use the Neon pooler.
 3. Production sets `CRON_SCHEDULE` to `*/30 * * * *`, so the compute can
