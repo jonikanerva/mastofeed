@@ -13,10 +13,10 @@ minimum_release_age = "24h"
 [env]
 # The only PostgreSQL version setting of the local servers (STACK.md §3 and
 # §15 Infrastructure). The major version follows production (Neon
-# PostgreSQL 18). The digest pins the multi-platform image index; the tag is
+# PostgreSQL 19). The digest pins the multi-platform image index; the tag is
 # for people. scripts/db.sh runs every local server from this image in an
 # Apple container; the Mac has no PostgreSQL install.
-MASTOFEED_PG_IMAGE = "docker.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+MASTOFEED_PG_IMAGE = "docker.io/library/postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
 
 [tools]
 # SQLx CLI: migrations of the test database and the query metadata check.

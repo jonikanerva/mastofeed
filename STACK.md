@@ -137,7 +137,7 @@ service or remove images or containers of other projects.
 | Wire representation | serde, serde_json (`preserve_order`) | Mastodon JSON, the feed document |
 | Time | Jiff 1, jiff-sqlx 1 | `Timestamp` everywhere; cron times in UTC |
 | Schedule | croner 5 (`std` and `jiff` features) | `CRON_SCHEDULE` |
-| Persistence | PostgreSQL 18, SQLx 0.9 | Checked query macros, migrations, transactions |
+| Persistence | PostgreSQL 19, SQLx 0.9 | Checked query macros, migrations, transactions |
 | Outbound HTTP | reqwest 0.13 (rustls, gzip) | The Mastodon timeline request |
 | Logging | tracing, tracing-subscriber | One line per event with a field allowlist |
 | Tests | nextest, `#[sqlx::test]`, Tokio test utilities | Unit, integration, parity, lifecycle |
@@ -313,7 +313,7 @@ unavailable step is a recorded gap, not a pass.
    without the age rule.
 5. Compare each infrastructure version in §15 Infrastructure with its latest
    stable release: the PostgreSQL major version of the Neon project
-   `mastofeed` (`neon projects get muddy-pine-49161976`, field
+   `mastofeed-19` (`neon projects get old-dust-79605310`, field
    `pg_version`) with the latest PostgreSQL major version, and the
    Railpack version of the active `mastofeed` deployment with the latest
    release of `railwayapp/railpack`. Neon applies the minor updates, so
@@ -490,8 +490,8 @@ These are measurements, not gates. Do not raise a budget to fit a result.
 
 ## 5. Persistence shape
 
-- **Storage:** Neon PostgreSQL 18 (project `mastofeed`, id
-  `muddy-pine-49161976`, region `aws-eu-central-1`, database `neondb`, Free
+- **Storage:** Neon PostgreSQL 19 (project `mastofeed-19`, id
+  `old-dust-79605310`, region `aws-eu-central-1`, database `neondb`, Free
   plan), one table `mastodon_statuses` (primary
   key `id` text; index on `created_at`). The schema is the schema of the two
   Drizzle migrations of the TypeScript service.
@@ -515,8 +515,8 @@ These are measurements, not gates. Do not raise a budget to fit a result.
   New migrations MUST stay compatible with the running release (expand and
   contract) and MUST NOT break the TypeScript revert path until the owner
   ends that path (docs/adr/0002).
-- **Server version:** production runs Neon PostgreSQL 18 (18.7 on
-  2026-11-15, `SELECT version()`). The local servers run 18.7 (§3). Neon
+- **Server version:** production runs Neon PostgreSQL 19 (19.0 on
+  2026-11-29, `SELECT version()`). The local servers run 19.0 (§3). Neon
   fixes the major version when it creates a project, so a major upgrade
   needs a new Neon project and a data move (§15 Infrastructure). Keep the
   test server on the same major version. A newer stable major version
@@ -693,7 +693,7 @@ their media types, and the Helmet 8 security headers on every response.
 ## 12. Best practices source
 
 - [Axum 0.8](https://docs.rs/axum/0.8.9/), [tower-http 0.6](https://docs.rs/tower-http/0.6.11/), [Tokio shutdown](https://tokio.rs/tokio/topics/shutdown)
-- [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/1.0.0/), [PostgreSQL 18](https://www.postgresql.org/docs/18/)
+- [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/1.0.0/), [PostgreSQL 19](https://www.postgresql.org/docs/19/)
 - Neon: [compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle), [connection pooling](https://neon.com/docs/connect/connection-pooling), [migrate with pg_dump](https://neon.com/docs/import/migrate-from-postgres), [plans](https://neon.com/pricing), [version policy](https://neon.com/docs/postgresql/postgres-version-policy)
 - [Jiff](https://docs.rs/jiff/1.0.3/), [croner 5](https://docs.rs/croner/5.0.1/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
 - [JSON Feed 1](https://www.jsonfeed.org/version/1/), [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), [RFC 9110 §13.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2)
@@ -724,7 +724,7 @@ evidence blocks merge. There is no CI.
 | P2–P4: types and dependencies | Clippy, cargo-deny, cargo-shear; dependency reasons (§6); crate boundary | Purity inside the domain crate is review-only |
 | P3, P5: feed contract | `parity.rs` against the golden files; `feed.rs` unit tests; `paging.rs` for a gap of more than 40 statuses (the intentional difference of §2.1) | Golden files come from one synthetic timeline with one newer status |
 | P5: data meaning | Normalization and key conversion tests; stored `raw` and columns equal to the TypeScript rows (jsonb equality) | JavaScript writes `60.0` as `60`; jsonb treats both as equal |
-| P5–P7: storage | `sqlx:check`; migration tests (empty, Drizzle schema, repeat); change guard tests (`xmin`); atomic failure test; TLS tests of the `migrate` command (`prefer`, `require`, `disable`) | A test server of the run: PostgreSQL 18.7 in an Apple container, with TLS and a password (§3); production runs Neon PostgreSQL 18 with `sslmode=verify-full` (§5) |
+| P5–P7: storage | `sqlx:check`; migration tests (empty, Drizzle schema, repeat); change guard tests (`xmin`); atomic failure test; TLS tests of the `migrate` command (`prefer`, `require`, `disable`) | A test server of the run: PostgreSQL 19.0 in an Apple container, with TLS and a password (§3); production runs Neon PostgreSQL 19 with `sslmode=verify-full` (§5) |
 | P3, P7: security | Gitleaks (history, staged, unstaged tracked files); redaction tests; no-redirect test | `.env.local` and untracked files are not scanned |
 | P7: dependency freshness | The §3 freshness check result, deps PR links, and retained pins with reasons, in each task PR | mise applies the minimum release age to tools with release dates, including Rust. Crates, PostgreSQL, and Railpack need a manual date check (§15 Dependencies) |
 | P7: release | Before merge: Railpack plan, target build, healthcheck setting. After release: §15 checks | A local macOS build is not the Linux artifact |
@@ -767,7 +767,7 @@ the first on containers.
 The release is one always-on Railway service (`mastofeed` in project
 `calmdonut`, region `europe-west4`, 1 replica) built by Railpack from
 `railpack.json`. Each merge to `main` deploys automatically. The database
-is the Neon project `mastofeed` (§5).
+is the Neon project `mastofeed-19` (§5).
 
 ### Build and start (in the repository)
 
@@ -828,7 +828,7 @@ also serves `/health`, so the settings are safe for a revert.
 - Production values that are not secret: `DATABASE_URL` is the direct Neon
   endpoint (no `-pooler` in the host) of database `neondb` with role
   `neondb_owner` and only the parameter `sslmode=verify-full` (§5).
-  `neon connection-string --project-id muddy-pine-49161976 --database-name
+  `neon connection-string --project-id old-dust-79605310 --database-name
   neondb --role-name neondb_owner` prints the direct URL; replace its query
   with `?sslmode=verify-full`. `CRON_SCHEDULE` is `*/30 * * * *` (§5).
 - An invalid value stops the start with exit code 2. The message names the
@@ -852,7 +852,7 @@ also serves `/health`, so the settings are safe for a revert.
 - `GET /feed.json` gives 200 with `application/feed+json; charset=utf-8`
   and an `ETag`; a repeat with `If-None-Match` gives 304.
 - A `GET /feed.json` more than 6 minutes after a sync starts no compute:
-  `neon operations list --project-id muddy-pine-49161976` shows no
+  `neon operations list --project-id old-dust-79605310` shows no
   `start_compute` at the time of the request (§9 Feed cache).
 - The items of the saved feed and the new feed are equal by id, except new
   statuses.
@@ -877,7 +877,7 @@ also serves `/health`, so the settings are safe for a revert.
   polls, and the TypeScript feed on a database that the Rust service wrote;
   the polls rewrote 0 rows and the feed bytes were equal (docs/adr/0002).
   The extra `_sqlx_migrations` table is harmless to the TypeScript service.
-  On PostgreSQL 18, `mise run pg:rehearse 17.11 18.7` repeats this check
+  On PostgreSQL 19, `mise run pg:rehearse 18.7 19.0` repeats this check
   after `pg_upgrade`: the TypeScript migrator, poll, and feed work, and the
   feed bytes are equal to the Rust feed.
 - **Database loss:** inside the Neon history window of 6 hours, restore the
@@ -896,7 +896,7 @@ also serves `/health`, so the settings are safe for a revert.
 
 | Component | Production | Test and local | How to read the version |
 | --- | --- | --- | --- |
-| PostgreSQL | Neon project `mastofeed` (`muddy-pine-49161976`), major version 18, 18.7 on 2026-11-15. Neon applies minor updates. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:18.7`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get muddy-pine-49161976` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
+| PostgreSQL | Neon project `mastofeed-19` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) stays until the owner removes it. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
 | Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
 | Build platform | Railpack 0.44.0, the Railway default (deployment `d755a3de`, 2026-11-29, the merge of PR #30; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
 | Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.11.12` (the Railpack 0.44.0 plan) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
@@ -921,23 +921,34 @@ Procedure:
    into a container of the new image, so both images must have the same
    Debian release (the script checks it). A pass on 2026-11-15:
    `17.11 18.7`, 33 s with the images and the release build present (19
-   min on the first run with the build and the image fetches).
+   min on the first run with the build and the image fetches). A pass on
+   2026-11-29: `18.7 19.0`, 71 s.
 2. Change the tag and the digest of `MASTOFEED_PG_IMAGE` in `mise.toml` and
    the versions in this file in one PR. Run `mise run verify` on the new
    version.
-3. The owner creates a Neon project with the new major version in region
-   `aws-eu-central-1`.
+3. Create a Neon project with the new major version in region
+   `aws-eu-central-1`. The owner decides the upgrade; on 2026-11-29 the
+   owner let the lead create the project:
+   `neon projects create --org-id <org> --name <name> --region-id
+   aws-eu-central-1 --pg-version <major> --output json < /dev/null`.
+   Without `--org-id`, the command waits for an organisation choice.
+   The JSON output contains the connection URI with the password; print
+   only the fields that you need.
 4. Before the move: save the public `/feed.json`.
 5. Copy the data with the client tools of the newer major version of the
    source and the target: the image of `MASTOFEED_PG_IMAGE` after step 2.
    PostgreSQL recommends the newer `pg_dump` for a dump into a newer
    server. Use the direct endpoints, never the pooler. Keep the credentials
-   in shell variables; do not print them. Run each command below in a
-   container that inherits the variables and writes the dump to the
-   git-ignored `.tmp/`, for example:
-   `mise exec -- sh -c 'container run --rm --env SOURCE_URL --env TARGET_URL
-   --volume "$PWD/.tmp:/dump" --workdir /dump "$MASTOFEED_PG_IMAGE" pg_dump
-   ...'`. This form is not yet used for a move; check it on the first use.
+   in shell variables; do not print them. Build each URL from `neon
+   connection-string` without its query, plus
+   `?sslmode=verify-full&sslrootcert=/hostssl/cert.pem`. The `postgres`
+   image has no CA store, so `sslrootcert=system` fails; the container
+   reads the CA file of macOS. Run each command below in a container that
+   inherits the variables and writes the dump to the git-ignored `.tmp/`:
+   `container run --rm --env SOURCE_URL --env TARGET_URL --volume
+   /private/etc/ssl:/hostssl --volume "$PWD/.tmp:/dump" --workdir /dump
+   "$MASTOFEED_PG_IMAGE" sh -c '...'`. The move of 2026-11-29 used this
+   form.
    - `pg_dump -Fc -O -x --lock-wait-timeout=20s -d "$SOURCE_URL" -f
      mastofeed.dump`. Dump all schemas: the `drizzle` schema is part of the
      TypeScript revert path (docs/adr/0002).
@@ -950,6 +961,9 @@ Procedure:
    - Delete the dump file. It contains timeline content.
    On 2026-11-15, the restore of 30 775 statuses (179 MB on Railway, 110 MB
    on Neon) took 6.5 s and reported no error.
+   On 2026-11-29, the copy of 32 070 statuses from Neon PostgreSQL 18 to
+   19 (a dump of 27 MB) took 107 s for dump, restore, and comparison, and
+   reported no error.
 6. Set `DATABASE_URL` of the service to the new direct endpoint with
    `?sslmode=verify-full`. Railway redeploys the service. Statuses that the
    service stores between the dump and the switch are not in the target;
