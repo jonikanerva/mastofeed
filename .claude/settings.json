@@ -6,6 +6,7 @@
       "mise run migrate *",
       "mise run test *",
       "mise run verify *",
+      "mise run light *",
       "mise run parity *",
       "mise run pg:rehearse *",
       "mise run sqlx:check *",
