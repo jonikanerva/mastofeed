@@ -34,13 +34,17 @@ doctrine. A rule of the profile that this file does not adopt is listed in
   - stored data: `migrations/`, the queries, the upsert, and the change
     guard in `crates/server/src/store.rs`, the stored `raw` format
     (`crates/server/src/mastodon/keys.rs`, `crates/domain/src/status.rs`,
-    docs/adr/0001), the query metadata in `.sqlx/`, and
-    `crates/server/sqlx.toml`;
+    docs/adr/0001), the query metadata in `.sqlx/`,
+    `crates/server/sqlx.toml`, and the sync and the paging in
+    `crates/server/src/poller.rs`: the database is the only copy of older
+    statuses;
   - secrets and access control: the Mastodon access token and
     `DATABASE_URL` in `crates/server/src/config.rs`, the token in the
     requests of `crates/server/src/mastodon.rs`, and the redaction of both
-    in logs and errors (`crates/server/src/observability.rs`). The service
-    has no accounts and no sessions;
+    in logs and errors (`crates/server/src/observability.rs`), and a new
+    dependency or a dependency with a build script or a proc macro
+    (`Cargo.toml`, `Cargo.lock`; §13). The service has no accounts and no
+    sessions;
   - private data: the stored statuses, in a response other than
     `/feed.json`, a log line, or an error;
   - the item `id` and `url` values of the feed
@@ -58,7 +62,7 @@ doctrine. A rule of the profile that this file does not adopt is listed in
 
   Every other surface has the light class, for example the other values of
   the feed output, the HTML of an item, the landing page in `public/`, the
-  HTTP headers, a test of a light-class surface, and a document that is not
+  HTTP headers except the status code and a redirect of `/feed.json`, a test of a light-class surface, and a document that is not
   a contract. The parity tests of `/feed.json` stay required for them
   (§14). A class does not waive a required check.
 - **Shape:** one Rust service in a two-crate workspace. No SPA, no API client.
@@ -307,6 +311,10 @@ equal.
 - **verify:** format-check, lint, `sqlx:check`, `scan:secrets`, `scan:deps`,
   build, and test, in this order, on one test server. It stops at the first
   failed step.
+- **Vulnerability check:** `mise run scan:deps` (`cargo deny --locked check`
+  reads the RustSec advisories for `Cargo.lock`); `verify` runs it. Gap: no
+  advisory check covers the mise tools, the Rust toolchain, the PostgreSQL
+  image, or Railpack.
 - **Fast check:** `mise run light`, for development (`DOCTRINE.md` P6). It
   runs format-check, lint, `scripts:check` (the Bash syntax check of
   `scripts/*.sh`, `scripts/db-lock-test.sh`, and
