@@ -100,9 +100,6 @@ public/               # static landing page and favicon
 scripts/              # db.sh + db-project.sh (local PostgreSQL containers), db-lock-test.sh, db-service-test.sh, parity.sh (owner-run live check),
                       # pg-upgrade-rehearsal.sh (pg_upgrade rehearsal)
 docs/adr/             # decisions
-.claude/              # Claude Code agents and skills (copy of agent-setup, PR #8)
-.agents/              # Codex skills (copy of agent-setup, PR #8)
-.codex/               # Codex agents (copy of agent-setup, PR #8)
 Cargo.toml  Cargo.lock  rust-toolchain.toml  clippy.toml  deny.toml  mise.toml
 railpack.json  .gitleaks.toml
 STACK.md  VISION.md  DOCTRINE.md  CLAUDE.md
