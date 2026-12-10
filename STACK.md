@@ -6,65 +6,56 @@
 > browser application: the landing page is one static HTML file.
 
 This file adapts the agent-setup profile `stacks/STACK-RUST.md` (selection of
-15 October 2026) to this repository. The risk classes (§0) and the fast
-check, the tests outside CI, and the local services (§3) come from the
-profile at agent-setup commit `1636ea2` (29 November 2026), the version of
-`DOCTRINE.md` and `CLAUDE.md`. This file is used with `DOCTRINE.md` (P1–P9)
-and `CLAUDE.md`. MUST, MUST NOT, SHOULD, and MAY have the meanings in the
-doctrine. A rule of the profile that this file does not adopt is listed in
-§0 "Not applicable" with its reason, or in §13 as an exception.
+15 October 2026) to this repository. The fast check, the tests outside CI,
+and the local services (§3) come from the profile at agent-setup commit
+`1636ea2` (29 November 2026). The hard-line surfaces (§0), the exception
+table (§13), and the evidence list (§14) follow the profile at
+agent-setup commit `a1a89bc` (10 December 2026), the version of `DOCTRINE.md`,
+`CLAUDE.md`, and `AGENTS.md`. This file is used with `DOCTRINE.md` and
+`CLAUDE.md`. MUST, MUST NOT, SHOULD, and MAY have their RFC 2119 meanings.
+A rule of the profile that this file does not adopt is listed in §0 "Not
+applicable" with its reason, or in §13 as an exception.
 
 ---
 
 ## 0. Project shape
 
-- **Project risk rationale:** one user (the owner) reads the feed in a feed
-  reader. A failure delays or breaks the owner's reading; nobody else depends
-  on the service. The data is a copy of the owner's home timeline: other
-  people's public and unlisted statuses. The highest-risk asset is the
-  Mastodon access token, which gives read access to the owner's account. A
-  leak of the token or the status data is the worst outcome. A broken feed is
-  recoverable by a revert PR in minutes (§15). A loss of the database is
-  recoverable only inside the Neon history window of 6 hours; there is no
-  other backup (§5). Feed readers key their read state by
-  item id, so a change of item ids or links is visible to the owner and hard
-  to undo.
-- **Change risk:** `DOCTRINE.md` (introduction) decides the risk class of
-  each changed surface. High-class surfaces of this project:
-  - stored data: `migrations/`, the queries, the upsert, and the change
-    guard in `crates/server/src/store.rs`, the stored `raw` format
+- **Hard-line surfaces** (`DOCTRINE.md` → Hard lines):
+  - Stored data that the app cannot fetch again: `migrations/`, the
+    queries, the upsert, and the change guard in
+    `crates/server/src/store.rs`, the stored `raw` format
     (`crates/server/src/mastodon/keys.rs`, `crates/domain/src/status.rs`,
     docs/adr/0001), the query metadata in `.sqlx/`,
     `crates/server/sqlx.toml`, and the sync and the paging in
-    `crates/server/src/poller.rs`: the database is the only copy of older
-    statuses;
-  - secrets and access control: the Mastodon access token and
-    `DATABASE_URL` in `crates/server/src/config.rs`, the token in the
-    requests of `crates/server/src/mastodon.rs`, and the redaction of both
-    in logs and errors (`crates/server/src/observability.rs`), and a new
+    `crates/server/src/poller.rs`. The database is the only copy of older
+    statuses. Neon keeps a history window of 6 hours; there is no other
+    backup (§5).
+  - Secrets and private data: the Mastodon access token and `DATABASE_URL`
+    in `crates/server/src/config.rs`, the token in the requests of
+    `crates/server/src/mastodon.rs`, and the redaction of both in logs and
+    errors (`crates/server/src/observability.rs`). The stored statuses in a
+    response other than `/feed.json`, a log line, or an error. A new
     dependency or a dependency with a build script or a proc macro
-    (`Cargo.toml`, `Cargo.lock`; §13). The service has no accounts and no
-    sessions;
-  - private data: the stored statuses, in a response other than
-    `/feed.json`, a log line, or an error;
-  - the item `id` and `url` values of the feed
-    (`crates/domain/src/feed.rs`): feed readers key their read state by
-    them, so a revert does not undo a change;
-  - spending: a change that makes the Neon compute active for more time
-    (the poll schedule, a database query for each feed request; §5), a new
-    paid service, or a new provider;
-  - the release path: `railpack.json`, `rust-toolchain.toml`, the Railway
-    and Neon settings (§15), and the `migrate` and `serve` commands
-    (`crates/server/src/main.rs`, `crates/server/src/lifecycle.rs`);
-  - the check gates: the check tasks of `mise.toml`, `scripts/`,
-    `clippy.toml`, `deny.toml`, `.gitleaks.toml`, `.claude/settings.json`,
-    and `DOCTRINE.md`, `CLAUDE.md`, and this file.
-
-  Every other surface has the light class, for example the other values of
-  the feed output, the HTML of an item, the landing page in `public/`, the
-  HTTP headers except the status code and a redirect of `/feed.json`, a test of a light-class surface, and a document that is not
-  a contract. The parity tests of `/feed.json` stay required for them
-  (§14). A class does not waive a required check.
+    (`Cargo.toml`, `Cargo.lock`), because the build gets the service
+    variables (§13).
+  - Access control and spending: the service has no accounts and no
+    sessions, so access control is none. Spending: a change that makes the
+    Neon compute active for more time (the poll schedule, a database query
+    for each feed request; §5), a new paid service, or a new provider.
+  - The release path and its checks: `railpack.json`,
+    `rust-toolchain.toml`, the Railway and Neon settings (§15), the
+    `migrate` and `serve` commands (`crates/server/src/main.rs`,
+    `crates/server/src/lifecycle.rs`), and the check tasks of `mise.toml`,
+    `scripts/`, `clippy.toml`, `deny.toml`, and `.gitleaks.toml`.
+- A hard line is about the consequence, not the file path.
+- **Project facts:** one user (the owner) reads the feed in a feed reader.
+  Nobody else depends on the service. The data is a copy of the owner's
+  home timeline: other people's public and unlisted statuses. The Mastodon
+  access token gives read access to the owner's account. A broken feed is
+  recoverable by a revert PR in minutes (§15). Feed readers key their read
+  state by item id and link. The item `id` and `url` values of the feed
+  (`crates/domain/src/feed.rs`) are not a hard line; the parity tests of
+  `/feed.json` cover them (§2.1, §14).
 - **Shape:** one Rust service in a two-crate workspace. No SPA, no API client.
 - **Critical execution paths:** (1) poll: timeline request, key conversion,
   normalization, upsert; (2) feed: query, render, conditional response.
@@ -82,7 +73,7 @@ doctrine. A rule of the profile that this file does not adopt is listed in
 | OpenAPI, utoipa, Hey API, Zod, `contract:check` (§2.1) | No application API and no generated client. The public contract is JSON Feed version 1, checked by parity tests against the TypeScript output (§14). |
 | Playwright and axe journeys (§11) | No interactive UI. HTTP tests check the static files and headers. |
 | Authentication and sessions (§2.5) | No accounts. `/feed.json` is public by design (`VISION.md`). |
-| Node.js and Prettier | The repository has no JavaScript. Markdown and JSON files have no formatting check (§14 gap). |
+| Node.js and Prettier | The repository has no JavaScript. Markdown and JSON files have no formatting check (§13 exception). |
 | Tailwind, uuid, rust_decimal, proptest | No current need. Request ids are a process counter (§8). |
 
 ### Repository layout and boundaries
@@ -312,7 +303,7 @@ equal.
   reads the RustSec advisories for `Cargo.lock`); `verify` runs it. Gap: no
   advisory check covers the mise tools, the Rust toolchain, the PostgreSQL
   image, or Railpack.
-- **Fast check:** `mise run light`, for development (`DOCTRINE.md` P6). It
+- **Fast check:** `mise run light`, for development (`DOCTRINE.md` → Checks). It
   runs format-check, lint, `scripts:check` (the Bash syntax check of
   `scripts/*.sh`, `scripts/db-lock-test.sh`, and
   `scripts/db-service-test.sh`), the nextest tests that need no database
@@ -329,12 +320,12 @@ equal.
   test of `crates/server/tests/integration/` except `mastodon.rs` (the
   database tests, which include the parity tests of `/feed.json`, and three
   tests of `lifecycle.rs` that need no database),
-  `scan:secrets`, `scan:deps`, and the release build. Before review, the
+  `scan:secrets`, `scan:deps`, and the release build. Before the PR, the
   implementer runs the ones that the change touches: `mise run sqlx:check`
   for a query or a migration, and `mise run test` for the server, the feed
   output, the database, or `scripts/`. `mise run verify` runs every check
   except the Bash syntax check of `scripts/*.sh`; only `mise run light`
-  runs that one. `DOCTRINE.md` P9 states who runs the full
+  runs that one. `DOCTRINE.md` → Checks states who runs the full
   `mise run verify`.
 - **Local services:** PostgreSQL in Apple `container` is the only local
   service. `setup`, `dev`, `migrate`, `test`, `sqlx:check`, `sqlx:prepare`,
@@ -361,8 +352,8 @@ equal.
 - Agents use these tasks for every local database. Do not start, stop, or
   remove PostgreSQL containers or volumes with other commands.
 
-**Dependency freshness check** (`DOCTRINE.md` P7). `DOCTRINE.md` P7 states
-when it is due. Run it on the current `main`. Every step is read-only. The steps need
+**Dependency freshness check** (`DOCTRINE.md` → Dependencies). A dependency
+maintenance task runs it. Run it on the current `main`. Every step is read-only. The steps need
 network access to crates.io, GitHub, the mise registries, and Railway. An
 unavailable step is a recorded gap, not a pass.
 
@@ -555,6 +546,8 @@ server without a PostgreSQL install.
 
 ## 4. Performance budgets
 
+Targets. Measure one when the request, `VISION.md`, or a §14 check names it.
+
 | Budget | Adopted value and conditions | Evidence |
 | --- | --- | --- |
 | Memory | Container limit 250 MB (existing Railway setting). No tighter budget is adopted. | Local macOS arm64 release build: 9.6 MiB RSS idle, 10.2 MiB after 200 feed requests (2026-10-14, before the feed cache). The cache holds one feed document: 350 KB for the 200 items of production on 2026-11-17. |
@@ -598,7 +591,7 @@ These are measurements, not gates. Do not raise a budget to fit a result.
   fixes the major version when it creates a project, so a major upgrade
   needs a new Neon project and a data move (§15 Infrastructure). Keep the
   test server on the same major version. A newer stable major version
-  follows the `DOCTRINE.md` P7 infrastructure rule.
+  follows `DOCTRINE.md` → Dependencies.
 - **Connection TLS:** SQLx has the feature `tls-rustls-aws-lc-rs`. It uses
   the aws-lc-rs provider of reqwest, so the binary has one rustls crypto
   provider (`cargo tree -i ring` prints nothing). The production
@@ -782,33 +775,48 @@ their media types, and the Helmet 8 security headers on every response.
 
 ## 13. Scoped exceptions
 
-| Rule / scope | Reason and consequences | Compensating evidence | Lead / reviewer / approval | Expiry or reassessment |
-| --- | --- | --- | --- | --- |
-| Profile §15 "dependency-aware readiness": `/health` is liveness only | The start command runs `migrate` first, which needs the database; a deploy with a broken `DATABASE_URL` exits before it serves, so the healthcheck fails and the old deployment stays. A database check in `/health` would make a short database outage restart a healthy service. | `lifecycle::the_migrate_command_fails_without_a_database`; §15 healthcheck setting | Lead; independent reviewer of the port PR | When the service gets a second dependency that a deploy must check |
-| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0, 0.43.0, and 0.44.0 add no such filter (0.44.0 is the Railway default of the deployment of 2026-11-29); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. | Committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values | Lead; independent reviewer of the port PR | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
-| Profile §14 format check for all files | Without Node there is no Prettier. Markdown, JSON, SQL, and HTML files have no formatting check. | Review | Owner decision 2026-10-14 (remove Node) | When a Rust-native formatter covers these files |
+Do not weaken a rule or check to make a change pass. Only the owner approves
+an exception. Record each lasting exception as one row. No ADR is required.
+
+| Rule or check (scope) | Reason (substitute evidence, approving PR) | Expiry or reassessment condition |
+| --- | --- | --- |
+| Profile §15 "dependency-aware readiness": `/health` is liveness only | The start command runs `migrate` first, which needs the database; a deploy with a broken `DATABASE_URL` exits before it serves, so the healthcheck fails and the old deployment stays. A database check in `/health` would make a short database outage restart a healthy service. Substitute evidence: `lifecycle::the_migrate_command_fails_without_a_database`; §15 healthcheck setting. Approval: the lead and the independent reviewer of the port PR. | When the service gets a second dependency that a deploy must check |
+| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0, 0.43.0, and 0.44.0 add no such filter (0.44.0 is the Railway default of the deployment of 2026-11-29); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. Substitute evidence: committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values. Approval: the lead and the independent reviewer of the port PR. | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
+| Profile §14 format check for all files | Without Node there is no Prettier. Markdown, JSON, SQL, and HTML files have no formatting check. Substitute evidence: review. Approval: owner decision 2026-10-14 (remove Node). | When a Rust-native formatter covers these files |
 
 ---
 
 ## 14. Applicability and evidence
 
-`DOCTRINE.md` P6 and P9 state the checks of each role: the fast check and
-the tests of the changed parts during development (§3), and the full
-`mise run verify` once for each version to be merged, integrated with the
-current `main`, by the party that P9 names. Missing or failed mandatory
-local evidence blocks merge. There is no CI.
+Evidence for a change is these checks and a test of the promised behaviour
+(`DOCTRINE.md` → Checks). Run the fast check while you work. Run the full
+check once on the version to merge: the required CI run named here, or
+`$VERIFY_CMD`. A failed or missing required check blocks the merge. An
+unavailable tool is a gap, not a pass.
 
-| Doctrine / applicability | Required evidence | Environment / gap |
-| --- | --- | --- |
-| P1, P6: each task | Criteria, failures, assumptions, check mapping in the PR | Lead records; independent review as P9 requires |
-| P2–P4: types and dependencies | Clippy, cargo-deny, cargo-shear; dependency reasons (§6); crate boundary | Purity inside the domain crate is review-only |
-| P3, P5: feed contract | `parity.rs` against the golden files; `feed.rs` unit tests; `paging.rs` for a gap of more than 40 statuses (the intentional difference of §2.1) | Golden files come from one synthetic timeline with one newer status |
-| P5: data meaning | Normalization and key conversion tests; stored `raw` and columns equal to the TypeScript rows (jsonb equality) | JavaScript writes `60.0` as `60`; jsonb treats both as equal |
-| P5–P7: storage | `sqlx:check`; migration tests (empty, Drizzle schema, repeat); change guard tests (`xmin`); atomic failure test; TLS tests of the `migrate` command (`prefer`, `require`, `disable`) | A test server of the run: PostgreSQL 19.0 in an Apple container, with TLS and a password (§3); production runs Neon PostgreSQL 19 with `sslmode=verify-full` (§5) |
-| P3, P7: security | Gitleaks (history, staged, unstaged tracked files); redaction tests; no-redirect test | `.env.local` and untracked files are not scanned |
-| P7: dependency freshness | The §3 freshness check result, deps PR links, and retained pins with reasons, in the PR of each run that P7 requires | mise applies the minimum release age to tools with release dates, including Rust. Crates, PostgreSQL, and Railpack need a manual date check (§15 Dependencies) |
-| P7: release | Before merge: Railpack plan, target build, healthcheck setting. After release: §15 checks | A local macOS build is not the Linux artifact |
-| P9: material change | Independent review; for a change with a high-class part, the reviewer runs the one full `mise run verify` | Separate reviewer context |
+- **Fast check:** `mise run light` (§3).
+- **Full check:** `mise run verify`, run locally on the version to merge.
+  There is no CI, so there is no required CI run.
+- **Security:** Gitleaks (`mise run scan:secrets`: history, staged, and
+  unstaged tracked files; `.env.local` and untracked files are not scanned)
+  and cargo-deny (`mise run scan:deps`), both in `mise run verify`; the
+  redaction tests and the no-redirect test.
+- **Interfaces and journeys:** `parity.rs` against the golden files (§2.1;
+  the golden files come from one synthetic timeline with one newer status),
+  the `feed.rs` unit tests, and `paging.rs` for a gap of more than 40
+  statuses. The normalization and key conversion tests; the stored `raw`
+  and columns equal the TypeScript rows by jsonb equality (JavaScript
+  writes `60.0` as `60`; jsonb treats both as equal). `mise run sqlx:check`;
+  the migration tests (empty, Drizzle schema, repeat); the change guard
+  tests (`xmin`); the atomic failure test; the TLS tests of the `migrate`
+  command (`prefer`, `require`, `disable`). These run on a test server of
+  the run: PostgreSQL 19.0 in an Apple container, with TLS and a password
+  (§3). Production runs Neon PostgreSQL 19 with `sslmode=verify-full`
+  (§5). There is no browser journey.
+- **Release:** before merge of a release-path change, the Railpack plan,
+  the target build, and the healthcheck setting; a local macOS build is not
+  the Linux artifact. After release, the deployed version and the §15
+  post-release checks.
 
 ### Check configuration
 
@@ -984,7 +992,8 @@ also serves `/health`, so the settings are safe for a revert.
 | Deployment platform | Railway (managed service, no version) | None | Not applicable |
 
 Keep PostgreSQL on the same major version in test and production. The
-owner decides a major upgrade (`DOCTRINE.md` P7: downtime). Neon fixes the
+owner decides a major upgrade, because it needs downtime (`DOCTRINE.md` →
+Authority). Neon fixes the
 major version of a project, so an upgrade is a data move to a new Neon
 project. The move of 2026-11-15 from Railway to Neon used the same steps.
 Procedure:
@@ -1083,7 +1092,7 @@ Treat the Railpack version as a platform update:
 - When a release uses a new Railpack version, compare
   `railpack info --show-plan .` of the old and the new version and record
   the difference in the PR. A plan difference other than the image tags
-  is a material change for review.
+  is a hard-line change of the release path (§0).
 - Railpack 0.43.0 and 0.44.0 differ only in the builder and runtime image
   tags (`mise-2026.10.14` and `mise-2026.11.12`) and the `RAILPACK_VERSION`
   value.
@@ -1095,7 +1104,8 @@ Treat the Railpack version as a platform update:
 
 ### Dependencies
 
-- **Policy:** `DOCTRINE.md` P7. Run the dependency freshness check (§3).
+- **Policy:** `DOCTRINE.md` → Dependencies. Run the dependency freshness
+  check (§3).
 - **Minimum release age:** 24 hours after publication, for crates, tools,
   Rust, Railpack, and PostgreSQL releases. A security fix can skip the wait.
   - `minimum_release_age = "24h"` in `mise.toml` applies the rule to
