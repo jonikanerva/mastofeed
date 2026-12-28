@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rehearsal of a PostgreSQL major upgrade with pg_upgrade (STACK.md §15
 # Infrastructure). It needs no credential and touches no other server. The
-# PostgreSQL servers and pg_upgrade run in Apple containers of the official
-# images; the Mac needs no PostgreSQL install.
+# PostgreSQL servers and pg_upgrade run in containers of the official images
+# (the container tool of scripts/db.sh); no PostgreSQL install is needed.
 #
 # 1. Start a server of the old image on a new volume and fill it the way
 #    production was filled: the TypeScript service of the revert path
@@ -71,7 +71,7 @@ cleanup() {
     echo "rehearsal: kept $WORK, the containers of $RUN, and volume $RUN" >&2
   else
     for name in ${CONTAINERS[@]+"${CONTAINERS[@]}"}; do remove_server "$name"; done
-    container volume delete "$RUN" >/dev/null 2>&1 || true
+    remove_volume "$RUN"
     rm -rf "$WORK"
   fi
 }
@@ -108,15 +108,15 @@ pg_start() { # $1 = image, $2 = data directory name on the volume
 }
 
 pg_stop() {
-  container stop "$SERVER" >/dev/null
-  container delete "$SERVER" >/dev/null
+  "$RUNTIME" stop "$SERVER" >/dev/null
+  remove_server "$SERVER"
 }
 
 # A one-off container on the volume. $1 = image, $2 = shell script.
 on_volume() {
   STEP=$((STEP + 1))
   CONTAINERS+=("$RUN-step$STEP")
-  container run --rm --name "$RUN-step$STEP" --cpus "$CPUS" --memory "$MEMORY" "${LABELS[@]}" \
+  "$RUNTIME" run --rm --name "$RUN-step$STEP" --cpus "$CPUS" --memory "$MEMORY" "${LABELS[@]}" \
     --volume "$RUN:/var/lib/postgresql" --entrypoint /bin/bash "$1" -c "$2"
 }
 
@@ -214,9 +214,14 @@ git -C "$ROOT" archive "$TS_COMMIT" | tar -x -C "$WORK/ts"
 (cd "$WORK/ts" && npm ci --no-audit --no-fund --loglevel=error >/dev/null)
 
 echo "rehearsal: PostgreSQL $OLD_IMAGE"
-container image pull --platform linux/arm64 --progress none "$OLD_IMAGE" >/dev/null
-container image pull --platform linux/arm64 --progress none "$NEW_IMAGE" >/dev/null
-container volume create "${LABELS[@]}" "$RUN" >/dev/null
+for image in "$OLD_IMAGE" "$NEW_IMAGE"; do
+  if [ "$RUNTIME" = docker ]; then
+    docker pull --quiet "$image" >/dev/null
+  else
+    container image pull --platform linux/arm64 --progress none "$image" >/dev/null
+  fi
+done
+"$RUNTIME" volume create "${LABELS[@]}" "$RUN" >/dev/null
 # The image entrypoint runs initdb with its defaults, like the Railway image
 # (ghcr.io/railwayapp-templates/postgres-ssl): data checksums only from 18.
 pg_start "$OLD_IMAGE" old

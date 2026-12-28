@@ -17,7 +17,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TS_COMMIT="d17168d"
 DATABASE="parity_live"
 CONTAINER="${MASTOFEED_DB_CONTAINER:?run parity with mise run parity}"
-PSQL=(container exec "$CONTAINER" psql --username=postgres --quiet --no-psqlrc)
+# The rule of scripts/db.sh: Apple `container` when it is installed, else Docker.
+RUNTIME=container
+command -v container >/dev/null || RUNTIME=docker
+PSQL=("$RUNTIME" exec "$CONTAINER" psql --username=postgres --quiet --no-psqlrc)
 WORK="$(mktemp -d)"
 PIDS=()
 
