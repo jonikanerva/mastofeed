@@ -112,11 +112,11 @@ STACK.md  VISION.md  DOCTRINE.md  CLAUDE.md
 
 ## 1. Language & Runtime
 
-- **Language:** Rust 1.100.1, edition 2024, pinned in `rust-toolchain.toml`
-  with rustfmt and Clippy. `rust-version = "1.100"` in the workspace; the
+- **Language:** Rust 1.101.0, edition 2024, pinned in `rust-toolchain.toml`
+  with rustfmt and Clippy. `rust-version = "1.101"` in the workspace; the
   server crate repeats it (§15, Railpack).
 - **Dependency MSRVs:** SQLx 0.9.1 and jiff-sqlx 1.0.0 declare 1.94; the
-  others are lower or undeclared and build with 1.100.1.
+  others are lower or undeclared and build with 1.101.0.
 - **Runtime:** a native Linux binary in the Railpack runtime image. A local
   macOS build does not validate the Linux artifact.
 - **Package manager:** Cargo with workspace dependency inheritance, committed
@@ -137,7 +137,7 @@ mise trust && mise run setup
 
 `rust-toolchain.toml` owns the Rust version. `mise.toml` owns the other
 tools: sqlx-cli 0.9.1 (built from source with the `postgres` feature),
-cargo-deny 0.22.2, cargo-nextest 0.9.152, cargo-shear 1.14.1, and Gitleaks
+cargo-deny 0.22.3, cargo-nextest 0.9.154, cargo-shear 1.14.1, and Gitleaks
 8.30.1. It also owns the PostgreSQL image of the local servers
 (`MASTOFEED_PG_IMAGE`, §3).
 
@@ -658,17 +658,17 @@ approved the set on 2026-10-14 in the Rust port PR.
 | Dependency | Version | Why it earns its place |
 | --- | --- | --- |
 | axum | 0.8.9 | HTTP routing and extraction (profile baseline) |
-| tokio | 1.54.1 | Async runtime, timers, signals |
+| tokio | 1.55.0 | Async runtime, timers, signals |
 | tower-http | 0.6.11 | `ServeDir`, `CatchPanicLayer`, `SetResponseHeaderLayer`. 0.6, not the profile's 0.7: reqwest already depends on 0.6.11, so the graph has one copy. |
 | tower (dev) | 0.5.3 | `ServiceExt::oneshot` in router tests |
-| serde / serde_json | 1.0.229 / 1.0.154 | Wire types. `preserve_order` keeps Mastodon key order, so key collisions resolve like masto.js. |
-| thiserror | 2.0.21 | Error enums with fixed text |
-| jiff / jiff-sqlx | 1.0.3 / 1.0.0 | Time values and their SQLx encoding |
-| croner | 5.0.1 | Cron parsing with Jiff types; the `std` feature keeps the `std` build of 4.x; accepts the five-field `*/5 * * * *` and an optional seconds field |
+| serde / serde_json | 1.0.230 / 1.0.157 | Wire types. `preserve_order` keeps Mastodon key order, so key collisions resolve like masto.js. |
+| thiserror | 2.0.24 | Error enums with fixed text |
+| jiff / jiff-sqlx | 1.1.1 / 1.0.0 | Time values and their SQLx encoding |
+| croner | 5.1.2 | Cron parsing with Jiff types; the `std` feature keeps the `std` build of 4.x; accepts the five-field `*/5 * * * *` and an optional seconds field |
 | sqlx | 0.9.1 | PostgreSQL, checked macros, migrations, `#[sqlx::test]`. TLS feature `tls-rustls-aws-lc-rs`, which adds webpki-roots (no build script) (§5). |
 | reqwest | 0.13.5 | Mastodon request; rustls, gzip |
 | futures-util | 0.3.34 | `catch_unwind` for the poller; already in the graph through Axum |
-| tracing / tracing-subscriber | 0.1.44 / 0.3.23 | Structured logs; the formatter is first-party (§8) |
+| tracing / tracing-subscriber | 0.1.45 / 0.3.24 | Structured logs; the formatter is first-party (§8) |
 
 Removed with the TypeScript service: express, helmet, masto, drizzle-orm,
 drizzle-kit, pg, node-cron, feed, zod, dotenv, tsx, typescript, prettier.
@@ -770,7 +770,7 @@ their media types, and the Helmet 8 security headers on every response.
 - [Axum 0.8](https://docs.rs/axum/0.8.9/), [tower-http 0.6](https://docs.rs/tower-http/0.6.11/), [Tokio shutdown](https://tokio.rs/tokio/topics/shutdown)
 - [SQLx 0.9](https://docs.rs/sqlx/0.9.1/) (including `sqlx.toml` type overrides), [jiff-sqlx](https://docs.rs/jiff-sqlx/1.0.0/), [PostgreSQL 19](https://www.postgresql.org/docs/19/)
 - Neon: [compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle), [connection pooling](https://neon.com/docs/connect/connection-pooling), [migrate with pg_dump](https://neon.com/docs/import/migrate-from-postgres), [plans](https://neon.com/pricing), [version policy](https://neon.com/docs/postgresql/postgres-version-policy)
-- [Jiff](https://docs.rs/jiff/1.0.3/), [croner 5](https://docs.rs/croner/5.0.1/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
+- [Jiff](https://docs.rs/jiff/1.1.1/), [croner 5](https://docs.rs/croner/5.1.2/), [reqwest 0.13](https://docs.rs/reqwest/0.13.5/)
 - [JSON Feed 1](https://www.jsonfeed.org/version/1/), [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), [RFC 9110 §13.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2)
 - [Mastodon timelines API](https://docs.joinmastodon.org/methods/timelines/#home)
 - [Railpack Rust](https://railpack.com/languages/rust/), [Railpack config file](https://railpack.com/config/file/), Railway [healthchecks](https://docs.railway.com/deployments/healthchecks), [deployment teardown](https://docs.railway.com/deployments/deployment-teardown), [deployment actions](https://docs.railway.com/deployments/deployment-actions)
@@ -785,7 +785,7 @@ an exception. Record each lasting exception as one row. No ADR is required.
 | Rule or check (scope) | Reason (substitute evidence, approving PR) | Expiry or reassessment condition |
 | --- | --- | --- |
 | Profile §15 "dependency-aware readiness": `/health` is liveness only | The start command runs `migrate` first, which needs the database; a deploy with a broken `DATABASE_URL` exits before it serves, so the healthcheck fails and the old deployment stays. A database check in `/health` would make a short database outage restart a healthy service. Substitute evidence: `lifecycle::the_migrate_command_fails_without_a_database`; §15 healthcheck setting. Approval: the lead and the independent reviewer of the port PR. | When the service gets a second dependency that a deploy must check |
-| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0, 0.43.0, and 0.44.0 add no such filter (0.44.0 is the Railway default of the deployment of 2026-11-29); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. Substitute evidence: committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values. Approval: the lead and the independent reviewer of the port PR. | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
+| Profile §15 build isolation: Railpack gives every Railway service variable, including `MASTODON_ACCESS_TOKEN` and `DATABASE_URL`, to every build command and dependency build script | Railpack 0.40.1 and 0.41.0 have no per-step variable filter (0.41.0 is the Railway default of the builds of 2026-10-18 and 2026-10-19). The release notes of 0.42.0 to 0.46.2 add no such filter (last check 2026-12-28); `"secrets": []` limits only cache invalidation. The same applies to the owner's other Railpack services. Substitute evidence: committed `Cargo.lock` with `--locked`; `cargo deny` (sources, bans, advisories); a small dependency set with a reason each (§6); no new recipient of the values. Approval: the lead and the independent reviewer of the port PR. | When a dependency with a build script or proc macro is added or changes, or on a supply-chain advisory |
 | Profile §14 format check for all files | Without Node there is no Prettier. Markdown, JSON, SQL, and HTML files have no formatting check. Substitute evidence: review. Approval: owner decision 2026-10-14 (remove Node). | When a Rust-native formatter covers these files |
 
 ---
@@ -831,8 +831,8 @@ unavailable tool is a gap, not a pass.
 | Dead dependencies | cargo-shear 1.14.1 | No finding |
 | Query metadata | `cargo sqlx prepare --workspace --check` | `.sqlx` matches the queries and the migrated schema of a test server |
 | Secrets | Gitleaks 8.30.1, `.gitleaks.toml` (adds a Mastodon token rule) | No finding |
-| Rust dependencies | cargo-deny 0.22.2, `deny.toml` | Advisories (including unmaintained and unsound), licences, bans, and sources pass |
-| Behaviour | nextest 0.9.152, doc tests | All tests pass |
+| Rust dependencies | cargo-deny 0.22.3, `deny.toml` | Advisories (including unmaintained and unsound), licences, bans, and sources pass |
+| Behaviour | nextest 0.9.154, doc tests | All tests pass |
 
 ### Golden files
 
@@ -865,8 +865,8 @@ is the Neon project `mastofeed` (§5).
 
 | Item | Value |
 | --- | --- |
-| Builder | Railpack in the Railway default version, Rust provider. The version is not pinned (owner decision 2026-10-19). The builds of 2026-10-18 and 2026-10-19 used 0.41.0. The deployment of 2026-10-23 used 0.43.0. The deployment of 2026-11-29 used 0.44.0 (§15 Infrastructure). |
-| Toolchain | Rust 1.100.1 from `rust-toolchain.toml` (plan: `idiomatic-version-file`) |
+| Builder | Railpack in the Railway default version, Rust provider. The version is not pinned (owner decision 2026-10-19). The builds of 2026-10-18 and 2026-10-19 used 0.41.0. The deployment of 2026-10-23 used 0.43.0. The deployments of 2026-11-29 and 2026-12-28 used 0.44.0 (§15 Infrastructure). |
+| Toolchain | Rust 1.101.0 from `rust-toolchain.toml` (plan: `idiomatic-version-file`) |
 | Build | `SQLX_OFFLINE=true cargo build --release --locked --package mastofeed-server`, then copy the binary to `bin/` |
 | Image content | `bin/mastofeed` and `public/` only |
 | Start | `./bin/mastofeed migrate && exec ./bin/mastofeed serve`. Railpack 0.40.1 and 0.41.0 set the entrypoint `/bin/bash -c` (`buildkit/convert.go`), so `&&` and `exec` work; after `exec`, the service is PID 1 and receives SIGTERM. |
@@ -931,7 +931,7 @@ also serves `/health`, so the settings are safe for a revert.
 1. Before merge: record the SHA of the active deployment as the known-good
    version. Save the public `/feed.json` for the comparison in step 4.
 2. Merge. Watch the build log: the Railpack version of the last plan
-   evidence (§15 Infrastructure), Rust 1.100.1, the offline build, and a
+   evidence (§15 Infrastructure), Rust 1.101.0, the offline build, and a
    passing healthcheck. If the Railpack version is new, compare the plans
    of the old and the new version.
 3. Confirm that the active deployment shows the merged commit and that
@@ -990,9 +990,9 @@ also serves `/health`, so the settings are safe for a revert.
 | --- | --- | --- | --- |
 | PostgreSQL | Neon project `mastofeed` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The owner had the previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) removed on 2026-11-29, after the switch, and the new project took over its name (first created as `mastofeed-19`); no rollback database exists. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
 | Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac), Docker 29.10.2 on Linux on 2026-12-28; not pinned by the repository | `container --version` (`mise run setup` requires 1.0.0 or later); `docker version` |
-| Build platform | Railpack 0.44.0, the Railway default (deployment `d755a3de`, 2026-11-29, the merge of PR #30; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
+| Build platform | Railpack 0.44.0, the Railway default (deployment `0a292ab7`, 2026-12-28, the merge of PR #39; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
 | Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.11.12` (the Railpack 0.44.0 plan) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
-| Rust toolchain | 1.100.1 (`rust-toolchain.toml`, through the Railpack plan) | 1.100.1 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
+| Rust toolchain | 1.101.0 (`rust-toolchain.toml`, through the Railpack plan) | 1.101.0 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
 | Deployment platform | Railway (managed service, no version) | None | Not applicable |
 
 Keep PostgreSQL on the same major version in test and production. The
@@ -1090,6 +1090,9 @@ Railpack 0.43.0, the latest release. The dependency freshness check of
 2026-11-15 found that version and compared the plans.
 The deployment of 2026-11-29 (`d755a3de`, the merge of PR #30) used
 Railpack 0.44.0, the latest release. PR #30 compared the plans.
+The default can also go back: the deployments of 2026-12-09 and 2026-12-10
+used 0.46.0 and 0.46.1, and the deployment of 2026-12-28 (`0a292ab7`, the
+merge of PR #39) used 0.44.0 again.
 Treat the Railpack version as a platform update:
 
 - The freshness check reads the version of the active deployment.
@@ -1097,6 +1100,9 @@ Treat the Railpack version as a platform update:
   `railpack info --show-plan .` of the old and the new version and record
   the difference in the PR. A plan difference other than the image tags
   is a hard-line change of the release path (§0).
+- Railpack 0.44.0, 0.46.1, and 0.46.2 differ only in the builder and runtime
+  image tags (`mise-2026.11.12`, `mise-2026.12.3`, and `mise-2026.12.12`)
+  and the `RAILPACK_VERSION` value.
 - Railpack 0.43.0 and 0.44.0 differ only in the builder and runtime image
   tags (`mise-2026.10.14` and `mise-2026.11.12`) and the `RAILPACK_VERSION`
   value.
