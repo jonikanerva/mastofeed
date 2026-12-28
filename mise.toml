@@ -16,7 +16,7 @@ minimum_release_age = "24h"
 # PostgreSQL 19). The digest pins the multi-platform image index; the tag is
 # for people. scripts/db.sh runs every local server from this image in a
 # container: Apple `container` on the Mac, Docker on Linux.
-MASTOFEED_PG_IMAGE = "docker.io/library/postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
+MASTOFEED_PG_IMAGE = "docker.io/library/postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
 
 [tools]
 # SQLx CLI: migrations of the test database and the query metadata check.
@@ -27,9 +27,9 @@ MASTOFEED_PG_IMAGE = "docker.io/library/postgres:19.0@sha256:4ea94de574c17f03727
 # equal to that pin.
 "cargo:sqlx-cli" = { version = "0.9.1", default-features = false, features = "postgres,rustls", locked = true }
 # Release binary; mise checks the SHA-256 of the aqua registry.
-cargo-deny = "0.22.2"
+cargo-deny = "0.22.3"
 # Release binary; mise checks the SHA-256 of the aqua registry.
-"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
+"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
 # Release binary; mise checks the GitHub asset digest and the GitHub artifact
 # attestation. The project publishes no checksum file.
 "github:Boshen/cargo-shear" = "1.14.1"
