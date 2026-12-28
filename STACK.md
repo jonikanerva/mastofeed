@@ -141,13 +141,13 @@ cargo-deny 0.22.2, cargo-nextest 0.9.152, cargo-shear 1.14.1, and Gitleaks
 8.30.1. It also owns the PostgreSQL image of the local servers
 (`MASTOFEED_PG_IMAGE`, §3).
 
-The Mac has no PostgreSQL install. The local servers run in Apple
-containers: install the
+No machine needs a PostgreSQL install. The local servers run in containers.
+On Linux, install Docker. On the Mac, install the
 [container tool](https://github.com/apple/container/releases) 1.0.0 or
 later (Apple silicon, macOS 26). `mise run setup` and the database tasks
-start the service of the tool when it is stopped (§3). `mise run setup`
-checks the tool and fetches the image.
-The tool is shared by all projects of the Mac: do not stop the system
+start the service of the Apple tool when it is stopped (§3); Docker must run.
+`mise run setup` checks the tool and fetches the image.
+The tool is shared by all projects of the machine: do not stop the system
 service or remove images or containers of other projects.
 
 ---
@@ -327,9 +327,12 @@ equal.
   except the Bash syntax check of `scripts/*.sh`; only `mise run light`
   runs that one. `DOCTRINE.md` → Checks states who runs the full
   `mise run verify`.
-- **Local services:** PostgreSQL in Apple `container` is the only local
-  service. `setup`, `dev`, `migrate`, `test`, `sqlx:check`, `sqlx:prepare`,
-  `verify`, `parity`, `pg:rehearse`, and the `db:` tasks first read
+- **Local services:** PostgreSQL in a container is the only local
+  service. The tasks use Apple `container` when it is installed, else
+  Docker. An installed tool that does not work, or a Docker that does not
+  run, is a failure; the task does not change to the other tool.
+  With Apple `container`, `setup`, `dev`, `migrate`, `test`,
+  `sqlx:check`, `sqlx:prepare`, `verify`, `parity`, `pg:rehearse`, and the `db:` tasks first read
   `container system status`. When the service is stopped, `scripts/db.sh`
   starts it with `container system start --enable-kernel-install` and no
   question to the user; the service stays running after the task. Each
@@ -391,8 +394,9 @@ unavailable step is a recorded gap, not a pass.
 Record the result, the deps PR links, and each retained pin with its reason
 and reassessment condition in the PR of the run.
 
-**Local PostgreSQL servers.** `scripts/db.sh` runs every local server in an
-Apple container of `MASTOFEED_PG_IMAGE` (`mise.toml`), the official
+**Local PostgreSQL servers.** `scripts/db.sh` runs every local server in a
+container (Apple `container` on the Mac, Docker on Linux) of
+`MASTOFEED_PG_IMAGE` (`mise.toml`), the official
 `postgres` image of the production major version, pinned by tag and digest.
 The tasks start and remove the servers themselves, so a developer or an
 agent runs only `dev`, `migrate`, `test`, `sqlx:*`, `verify`, or `parity`.
@@ -459,9 +463,9 @@ A stop removes the container, because a stopped container keeps a copy of the im
   `MASTOFEED_TEST_DATABASE_URL` are set. Any other run, also beside a
   running `verify`, gets its own server. Do not set these two variables in
   a shell: then the test tasks use that URL and start no server.
-- **Limits.** Each server is one lightweight VM with 2 CPUs and 1 GiB of
-  memory (`MASTOFEED_DB_CPUS`, `MASTOFEED_DB_MEMORY`). At most 4 test
-  servers run at the same time on the Mac, over all worktrees of this
+- **Limits.** Each server (with Apple `container`, a lightweight VM) has 2 CPUs
+  and 1 GiB of memory (`MASTOFEED_DB_CPUS`, `MASTOFEED_DB_MEMORY`). At most 4 test
+  servers run at the same time on the machine, over all worktrees of this
   repository (`MASTOFEED_DB_MAX_TEST`). A run waits for a free slot. The
   slots are lock directories in `.git/mastofeed-db/slots`.
 - **Locks.** macOS has no `flock(1)`, so the script uses lock directories with
@@ -513,7 +517,7 @@ parent directories at compile time, also with `SQLX_OFFLINE=true`. An
 unquoted value with spaces, such as `CRON_SCHEDULE=*/5 * * * *`, stops the
 build. sqlx-cli runs with `--no-dotenv`.
 
-**Sandboxes.** The container tool talks to its system service over XPC. A
+**Sandboxes.** Apple `container` talks to its system service over XPC. A
 host sandbox that blocks XPC, such as the default Seatbelt sandbox of Claude
 Code, makes every database task fail with "an agent sandbox blocks the
 Apple container service"; the task starts nothing. `.claude/settings.json` lists the database tasks
@@ -810,7 +814,7 @@ unavailable tool is a gap, not a pass.
   the migration tests (empty, Drizzle schema, repeat); the change guard
   tests (`xmin`); the atomic failure test; the TLS tests of the `migrate`
   command (`prefer`, `require`, `disable`). These run on a test server of
-  the run: PostgreSQL 19.0 in an Apple container, with TLS and a password
+  the run: PostgreSQL 19.0 in a local container, with TLS and a password
   (§3). Production runs Neon PostgreSQL 19 with `sslmode=verify-full`
   (§5). There is no browser journey.
 - **Release:** before merge of a release-path change, the Railpack plan,
@@ -984,8 +988,8 @@ also serves `/health`, so the settings are safe for a revert.
 
 | Component | Production | Test and local | How to read the version |
 | --- | --- | --- | --- |
-| PostgreSQL | Neon project `mastofeed` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The owner had the previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) removed on 2026-11-29, after the switch, and the new project took over its name (first created as `mastofeed-19`); no rollback database exists. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in Apple containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
-| Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac; not pinned by the repository) | `container --version`; `mise run setup` requires 1.0.0 or later |
+| PostgreSQL | Neon project `mastofeed` (`old-dust-79605310`), major version 19, 19.0 on 2026-11-29. Neon applies minor updates. The owner had the previous project `mastofeed` (`muddy-pine-49161976`, PostgreSQL 18) removed on 2026-11-29, after the switch, and the new project took over its name (first created as `mastofeed-19`); no rollback database exists. | `MASTOFEED_PG_IMAGE` in `mise.toml`: `postgres:19.0`, pinned by digest, in containers (`scripts/db.sh`, §3) | Neon: `neon projects get old-dust-79605310` (field `pg_version`); the minor version with `SELECT version()`, which needs the database credential. Local: `mise run db:info`. |
+| Local container tool | None | Apple `container` 1.7.1 on 2026-11-29 (shared by all projects of the Mac), Docker 29.10.2 on Linux on 2026-12-28; not pinned by the repository | `container --version` (`mise run setup` requires 1.0.0 or later); `docker version` |
 | Build platform | Railpack 0.44.0, the Railway default (deployment `d755a3de`, 2026-11-29, the merge of PR #30; deployment metadata: `railpackInfo.railpackVersion` 0.44.0) | The same version through `mise x github:railwayapp/railpack@<version> -- railpack info --show-plan .` | Railway: the `railpackVersion` of the active deployment (`railway status --json` in a linked checkout, or `railway deployment list -p calmdonut -e production -s mastofeed --json`) or the line `Railpack <version>` in its build log |
 | Runtime image | `ghcr.io/railwayapp/railpack-runtime:mise-2026.11.12` (the Railpack 0.44.0 plan) | None. A local macOS build is not the Linux artifact (§1). | The Railway build log |
 | Rust toolchain | 1.100.1 (`rust-toolchain.toml`, through the Railpack plan) | 1.100.1 (`rust-toolchain.toml`) | `rustc --version`; the Railpack plan |
@@ -1006,7 +1010,7 @@ Procedure:
    no poll rewrites a row (Rust `written=0`, unchanged `xmin`). It needs no
    credential. It checks the schema and the revert path on the new version;
    it does not exercise the data move. The servers and `pg_upgrade` run in
-   Apple containers: the script copies the old binaries from the old image
+   containers: the script copies the old binaries from the old image
    into a container of the new image, so both images must have the same
    Debian release (the script checks it). A pass on 2026-11-15:
    `17.11 18.7`, 33 s with the images and the release build present (19

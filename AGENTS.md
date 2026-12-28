@@ -82,16 +82,17 @@ session permissions.
   `mise run light` is the fast check; it needs no network, container, or
   database. `.claude/settings.json` runs it outside the sandbox, because
   its script tests fail inside the sandbox.
-  The database tasks run PostgreSQL in Apple containers: each test run gets
-  its own server, and each worktree has its own dev server. The tasks start
-  a stopped `container` service themselves. They start and stop their
-  servers and clean up after ended runs and removed worktrees. Use only the
-  mise tasks for local databases; do not start, stop, or remove containers
+  The database tasks run PostgreSQL in containers (Apple `container` on the
+  Mac, Docker on Linux): each test run gets its own server, and each
+  worktree has its own dev server. The tasks start a stopped Apple
+  `container` service themselves; Docker must run. They start and stop
+  their servers and clean up after ended runs and removed worktrees. Use
+  only the mise tasks for local databases; do not start, stop, or remove containers
   or volumes yourself. `.claude/settings.json` runs these tasks outside the
-  sandbox (the container tool needs XPC), but only for a plain call such as
+  sandbox (Apple `container` needs XPC), but only for a plain call such as
   `mise run verify`: no `cd`, pipe, redirect, or `&&` chain in the same
-  call. Inside the sandbox, a database task fails with "an agent sandbox
-  blocks the Apple container service".
+  call. Inside the sandbox on the Mac, a database task fails with "an agent
+  sandbox blocks the Apple container service".
 - `/feed.json` must stay equal to the golden files of the TypeScript service
   (`STACK.md` §2.1). The stored `raw` keys stay camelCase (docs/adr/0001).
   Migrations must keep the TypeScript revert path (docs/adr/0002).

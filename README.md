@@ -17,10 +17,10 @@ personal use: subscribe to your own home timeline in a feed reader.
 
 - [mise](https://mise.jdx.dev) and [rustup](https://rustup.rs). mise
   installs the other tools.
-- An Apple silicon Mac with the Apple
+- A container tool. On an Apple silicon Mac: the Apple
   [container tool](https://github.com/apple/container/releases) 1.0.0 or
-  later. The local PostgreSQL servers run in containers. You do not install
-  PostgreSQL on the Mac.
+  later. On Linux: Docker. The local PostgreSQL servers run in containers.
+  You do not install PostgreSQL.
 - A Mastodon access token with read access to your account.
 - A PostgreSQL database for the service.
 
