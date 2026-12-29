@@ -34,8 +34,8 @@ serde_json = { version = "=1.0.157", features = ["preserve_order", "float_roundt
 # `tls-rustls-aws-lc-rs` uses the rustls crypto provider of reqwest, so the
 # binary has one provider (STACK.md §5).
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json", "sqlx-toml", "tls-rustls-aws-lc-rs"] }
-thiserror = "=2.0.24"
-tokio = { version = "=1.55.0", features = ["rt-multi-thread", "net", "time", "sync", "macros", "signal"] }
+thiserror = "=2.0.27"
+tokio = { version = "=1.55.1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "signal"] }
 # `ServiceExt::oneshot` in the router tests only.
 tower = { version = "=0.5.3", default-features = false, features = ["util"] }
 # 0.6, not 0.7: reqwest already depends on 0.6.11, so the graph has one copy.

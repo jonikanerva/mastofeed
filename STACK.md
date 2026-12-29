@@ -658,11 +658,11 @@ approved the set on 2026-10-14 in the Rust port PR.
 | Dependency | Version | Why it earns its place |
 | --- | --- | --- |
 | axum | 0.8.9 | HTTP routing and extraction (profile baseline) |
-| tokio | 1.55.0 | Async runtime, timers, signals |
+| tokio | 1.55.1 | Async runtime, timers, signals |
 | tower-http | 0.6.11 | `ServeDir`, `CatchPanicLayer`, `SetResponseHeaderLayer`. 0.6, not the profile's 0.7: reqwest already depends on 0.6.11, so the graph has one copy. |
 | tower (dev) | 0.5.3 | `ServiceExt::oneshot` in router tests |
 | serde / serde_json | 1.0.230 / 1.0.157 | Wire types. `preserve_order` keeps Mastodon key order, so key collisions resolve like masto.js. |
-| thiserror | 2.0.24 | Error enums with fixed text |
+| thiserror | 2.0.27 | Error enums with fixed text |
 | jiff / jiff-sqlx | 1.1.1 / 1.0.0 | Time values and their SQLx encoding |
 | croner | 5.1.2 | Cron parsing with Jiff types; the `std` feature keeps the `std` build of 4.x; accepts the five-field `*/5 * * * *` and an optional seconds field |
 | sqlx | 0.9.1 | PostgreSQL, checked macros, migrations, `#[sqlx::test]`. TLS feature `tls-rustls-aws-lc-rs`, which adds webpki-roots (no build script) (§5). |
